@@ -3,6 +3,9 @@
   "version": "1.0.0",
   "description": "Stickman explainer Shorts generator: dashboard + API + Remotion renderer",
   "main": "server/index.js",
+  "scripts": {
+    "start": "node server/index.js"
+  },
   "author": "DewmithMihisara",
   "license": "ISC",
   "type": "commonjs",
