@@ -68,6 +68,33 @@
       if (file) setAudioFile(file);
     });
 
+    createBtn.addEventListener('click', async () => {
+      const formData = new FormData();
+      formData.append('script', scriptInput.value);
+      if (selectedFile) {
+        formData.append('audio', selectedFile);
+      }
+
+      statusBox.textContent = 'Generating stickman video to out/final.mp4...';
+      const res = await fetch('/api/create', { method: 'POST', body: formData });
+      const data = await res.json();
+      statusBox.textContent = res.ok
+        ? `Done! Saved to: ${data.outputPath}`
+        : `Error: ${data.error}`;
+    });
+
+    clearBtn.addEventListener('click', async () => {
+      scriptInput.value = '';
+      audioInput.value = '';
+      selectedFile = null;
+      fileInfo.textContent = 'No MP3 selected.';
+
+      const res = await fetch('/api/clear', { method: 'POST' });
+      const data = await res.json();
+      statusBox.textContent = res.ok
+        ? 'Cleared script text and deleted staged script & MP3 files.'
+        : 'Failed to clear files.';
+    });
   </script>
 </body>
 </html>
