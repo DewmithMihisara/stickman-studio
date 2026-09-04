@@ -59,6 +59,23 @@ app.post('/api/create', upload.single('audio'), (req, res) => {
     });
 });
 
+// Delete staged script and voice files
+app.post('/api/clear', (_req, res) => {
+    const filesToDelete = [
+        ACTIVE_SCRIPT_PATH,
+        ACTIVE_AUDIO_PATH,
+        path.join(REMOTION_PUBLIC_DIR, 'voiceover.mp3'),
+    ];
+
+    for (const filePath of filesToDelete) {
+        if (fs.existsSync(filePath)) {
+            fs.unlinkSync(filePath);
+        }
+    }
+
+    return res.json({ status: 'cleared' });
+});
+
 app.listen(PORT, () => {
     console.log(`Stickman Studio API running at http://localhost:${PORT}`);
 });
