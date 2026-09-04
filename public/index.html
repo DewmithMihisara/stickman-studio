@@ -35,5 +35,39 @@
 
   <div id="status">Ready.</div>
 
+  <script>
+    const scriptInput = document.getElementById('scriptInput');
+    const dropZone = document.getElementById('dropZone');
+    const audioInput = document.getElementById('audioInput');
+    const fileInfo = document.getElementById('fileInfo');
+    const createBtn = document.getElementById('createBtn');
+    const clearBtn = document.getElementById('clearBtn');
+    const statusBox = document.getElementById('status');
+
+    let selectedFile = null;
+
+    function setAudioFile(file) {
+      if (!file) return;
+      selectedFile = file;
+      const resolvedRef = file.path || `workspace/voiceover.mp3 (uploaded from ${file.name})`;
+      fileInfo.textContent = `Selected: ${file.name} | Local target: ${resolvedRef}`;
+    }
+
+    dropZone.addEventListener('click', () => audioInput.click());
+    audioInput.addEventListener('change', (e) => setAudioFile(e.target.files[0]));
+
+    dropZone.addEventListener('dragover', (e) => {
+      e.preventDefault();
+      dropZone.classList.add('dragover');
+    });
+    dropZone.addEventListener('dragleave', () => dropZone.classList.remove('dragover'));
+    dropZone.addEventListener('drop', (e) => {
+      e.preventDefault();
+      dropZone.classList.remove('dragover');
+      const file = e.dataTransfer.files[0];
+      if (file) setAudioFile(file);
+    });
+
+  </script>
 </body>
 </html>
