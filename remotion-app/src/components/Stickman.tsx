@@ -1,0 +1,326 @@
+import React from "react";
+import { useCurrentFrame } from "remotion";
+
+export const INK = "#111111";
+const SW = 5;
+
+export type Expression = "neutral" | "smug" | "shocked" | "thinking" | "angry";
+export type Pose = "idle" | "pointing" | "shrugging" | "running" | "armsUp";
+export type HeldProp = "phone" | "coffee" | "money" | "briefcase" | "sign";
+export type Accessory =
+  | "topHat"
+  | "cap"
+  | "glasses"
+  | "sunglasses"
+  | "tie"
+  | "crown";
+export type Effect = "sweat" | "steam" | "lightbulb" | "question";
+
+export const EXPRESSIONS: Expression[] = [
+  "neutral",
+  "smug",
+  "shocked",
+  "thinking",
+  "angry",
+];
+export const POSES: Pose[] = [
+  "idle",
+  "pointing",
+  "shrugging",
+  "running",
+  "armsUp",
+];
+export const HELD_PROPS: HeldProp[] = [
+  "phone",
+  "coffee",
+  "money",
+  "briefcase",
+  "sign",
+];
+export const ACCESSORIES: Accessory[] = [
+  "topHat",
+  "cap",
+  "glasses",
+  "sunglasses",
+  "tie",
+  "crown",
+];
+export const EFFECTS: Effect[] = ["sweat", "steam", "lightbulb", "question"];
+
+export type StickmanProps = {
+  expression?: Expression;
+  pose?: Pose;
+  /** Pose to blend from, using poseProgress (0..1). */
+  fromPose?: Pose;
+  poseProgress?: number;
+  facing?: "left" | "right";
+  heldProp?: HeldProp;
+  signText?: string;
+  accessories?: Accessory[];
+  effects?: Effect[];
+  /** Rendered height in px. Width is height * 5/7. */
+  height?: number;
+  style?: React.CSSProperties;
+};
+
+// Rig
+// Angles: 0 = down, 90 = right, -90 = left, 180 = up.
+type Limb = [upper: number, lower: number];
+type Rig = {
+  lean: number;
+  bodyY: number;
+  shoulderY: number;
+  headTilt: number;
+  armL: Limb;
+  armR: Limb;
+  legL: Limb;
+  legR: Limb;
+};
+
+const rigFor = (pose: Pose, frame: number): Rig => {
+  const breath = Math.sin(frame / 14);
+  switch (pose) {
+    case "idle":
+      return {
+        lean: 0,
+        bodyY: breath * 3,
+        shoulderY: 0,
+        headTilt: breath * 2,
+        armL: [-16 - breath * 3, -6],
+        armR: [16 + breath * 3, 6],
+        legL: [-12, -4],
+        legR: [12, 4],
+      };
+    case "pointing":
+      return {
+        lean: -3,
+        bodyY: breath * 2,
+        shoulderY: 0,
+        headTilt: 6,
+        armL: [-45, 38], // hand on hip
+        armR: [100 + breath * 2, 92 + breath * 2],
+        legL: [-15, -6],
+        legR: [16, 8],
+      };
+    case "shrugging": {
+      const bounce = Math.abs(Math.sin(frame / 7)) * 6;
+      return {
+        lean: 0,
+        bodyY: 0,
+        shoulderY: -8 - bounce,
+        headTilt: -9,
+        armL: [-68, -148 - bounce],
+        armR: [68, 148 + bounce],
+        legL: [-10, -4],
+        legR: [10, 4],
+      };
+    }
+    case "running": {
+      const ph = (frame / 16) * Math.PI * 2;
+      const s = Math.sin(ph);
+      const thighL = 42 * s;
+      const thighR = -42 * s;
+      return {
+        lean: 12,
+        bodyY: -Math.abs(Math.cos(ph)) * 14,
+        shoulderY: 0,
+        headTilt: 4,
+        armL: [-48 * s, -48 * s + 85],
+        armR: [48 * s, 48 * s + 85],
+        legL: [thighL, thighL - 20 - 28 * (1 - s)],
+        legR: [thighR, thighR - 20 - 28 * (1 + s)],
+      };
+    }
+    case "armsUp": {
+      const hop = Math.abs(Math.sin(frame / 6));
+      return {
+        lean: 0,
+        bodyY: -hop * 22,
+        shoulderY: -4,
+        headTilt: Math.sin(frame / 6) * 4,
+        armL: [-150 - hop * 8, -168 - hop * 6],
+        armR: [150 + hop * 8, 168 + hop * 6],
+        legL: [-16 - hop * 6, -6],
+        legR: [16 + hop * 6, 6],
+      };
+    }
+  }
+};
+
+const mirror = (r: Rig): Rig => ({
+  ...r,
+  lean: -r.lean,
+  headTilt: -r.headTilt,
+  armL: [-r.armR[0], -r.armR[1]],
+  armR: [-r.armL[0], -r.armL[1]],
+  legL: [-r.legR[0], -r.legR[1]],
+  legR: [-r.legL[0], -r.legL[1]],
+});
+
+const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
+const lerpLimb = (a: Limb, b: Limb, t: number): Limb => [
+  lerp(a[0], b[0], t),
+  lerp(a[1], b[1], t),
+];
+const lerpRig = (a: Rig, b: Rig, t: number): Rig => ({
+  lean: lerp(a.lean, b.lean, t),
+  bodyY: lerp(a.bodyY, b.bodyY, t),
+  shoulderY: lerp(a.shoulderY, b.shoulderY, t),
+  headTilt: lerp(a.headTilt, b.headTilt, t),
+  armL: lerpLimb(a.armL, b.armL, t),
+  armR: lerpLimb(a.armR, b.armR, t),
+  legL: lerpLimb(a.legL, b.legL, t),
+  legR: lerpLimb(a.legR, b.legR, t),
+});
+
+type Pt = { x: number; y: number };
+const step = (p: Pt, angle: number, len: number): Pt => {
+  const r = (angle * Math.PI) / 180;
+  return { x: p.x + Math.sin(r) * len, y: p.y + Math.cos(r) * len };
+};
+const limbPath = (root: Pt, [u, l]: Limb, a: number, b: number) => {
+  const mid = step(root, u, a);
+  const end = step(mid, l, b);
+  return { d: `M${root.x} ${root.y} L${mid.x} ${mid.y} L${end.x} ${end.y}`, end, angle: l };
+};
+
+const ink = {
+  stroke: INK,
+  strokeWidth: SW,
+  strokeLinecap: "round" as const,
+  strokeLinejoin: "round" as const,
+};
+
+// Face
+const Face: React.FC<{ expression: Expression; frame: number }> = ({
+  expression,
+  frame,
+}) => {
+  const cycle = frame % 96;
+  const blink = cycle < 4 ? 0.15 : 1;
+  const eye = (cx: number, cy: number, ry = 7) => (
+    <ellipse cx={cx} cy={cy} rx={6} ry={ry * blink} fill={INK} />
+  );
+  switch (expression) {
+    case "neutral":
+      return (
+        <g>
+          {eye(180, 112)}
+          {eye(220, 112)}
+          <path d="M184 146 Q200 154 216 146" fill="none" {...ink} />
+        </g>
+      );
+    case "smug":
+      return (
+        <g>
+          {eye(181, 116, 5)}
+          {eye(221, 116, 5)}
+          <path d="M168 109 L193 111" fill="none" {...ink} />
+          <path d="M208 111 L233 109" fill="none" {...ink} />
+          <path d="M207 92 Q220 82 234 90" fill="none" {...ink} />
+          <path d="M180 146 Q204 156 223 136" fill="none" {...ink} />
+        </g>
+      );
+    case "shocked":
+      return (
+        <g>
+          <circle cx={180} cy={110} r={13} fill="#fff" {...ink} strokeWidth={4} />
+          <circle cx={220} cy={110} r={13} fill="#fff" {...ink} strokeWidth={4} />
+          <circle cx={180} cy={111} r={5} fill={INK} />
+          <circle cx={220} cy={111} r={5} fill={INK} />
+          <path d="M166 86 Q180 76 194 86" fill="none" {...ink} />
+          <path d="M206 86 Q220 76 234 86" fill="none" {...ink} />
+          <ellipse cx={200} cy={152} rx={11} ry={15} fill={INK} />
+        </g>
+      );
+    case "thinking":
+      return (
+        <g>
+          {eye(186, 106)}
+          {eye(226, 106)}
+          <path d="M168 94 L192 97" fill="none" {...ink} />
+          <path d="M210 90 Q223 80 236 88" fill="none" {...ink} />
+          <path
+            d="M184 150 Q192 144 200 150 Q208 156 216 148"
+            fill="none"
+            {...ink}
+          />
+        </g>
+      );
+    case "angry":
+      return (
+        <g>
+          <path d="M164 94 L194 108" fill="none" {...ink} strokeWidth={7} />
+          <path d="M236 94 L206 108" fill="none" {...ink} strokeWidth={7} />
+          {eye(182, 118, 6)}
+          {eye(218, 118, 6)}
+          <path d="M180 156 Q200 138 220 156" fill="none" {...ink} />
+          <path
+            d="M240 72 l8 8 m0 -8 l-8 8"
+            fill="none"
+            stroke="#e63946"
+            strokeWidth={4}
+            strokeLinecap="round"
+          />
+        </g>
+      );
+  }
+};
+
+// Stickman
+export const Stickman: React.FC<StickmanProps> = ({
+  expression = "neutral",
+  pose = "idle",
+  fromPose,
+  poseProgress = 1,
+  facing = "right",
+  heldProp,
+  signText,
+  accessories = [],
+  effects = [],
+  height = 700,
+  style,
+}) => {
+  const frame = useCurrentFrame();
+  let rig = rigFor(pose, frame);
+  if (fromPose && poseProgress < 1) {
+    rig = lerpRig(rigFor(fromPose, frame), rig, poseProgress);
+  }
+  if (facing === "left") rig = mirror(rig);
+
+  const hip: Pt = { x: 200, y: 370 + rig.bodyY };
+  const shoulder: Pt = { x: 200, y: 215 + rig.bodyY + rig.shoulderY };
+  const neckY = 178 + rig.bodyY;
+  const headY = rig.bodyY;
+
+  const armL = limbPath(shoulder, rig.armL, 85, 80);
+  const armR = limbPath(shoulder, rig.armR, 85, 80);
+  const legL = limbPath(hip, rig.legL, 95, 95);
+  const legR = limbPath(hip, rig.legR, 95, 95);
+
+  return (
+    <svg
+      viewBox="-50 -100 500 700"
+      width={(height * 5) / 7}
+      height={height}
+      style={{ overflow: "visible", ...style }}
+    >
+      {/* ground shadow */}
+      <ellipse cx={200} cy={566} rx={90} ry={12} fill={INK} opacity={0.12} />
+      <path d={legL.d} fill="none" {...ink} />
+      <path d={legR.d} fill="none" {...ink} />
+      <g transform={`rotate(${rig.lean} ${hip.x} ${hip.y})`}>
+        <path d={`M200 ${neckY} L${hip.x} ${hip.y}`} fill="none" {...ink} />
+        <path d={armL.d} fill="none" {...ink} />
+        <path d={armR.d} fill="none" {...ink} />
+        <g transform={`translate(0 ${headY}) rotate(${rig.headTilt} 200 ${178})`}>
+          <path d="M200 166 L200 182" {...ink} />
+          <circle cx={200} cy={120} r={58} fill="#fff" {...ink} />
+          <g transform={facing === "left" ? "translate(400 0) scale(-1 1)" : undefined}>
+            <Face expression={expression} frame={frame} />
+          </g>
+        </g>
+      </g>
+    </svg>
+  );
+};
