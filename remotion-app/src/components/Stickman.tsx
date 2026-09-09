@@ -326,6 +326,91 @@ const AccessoryArt: React.FC<{ kind: Accessory }> = ({ kind }) => {
   }
 };
 
+// Effects
+const EffectArt: React.FC<{ kind: Effect; frame: number }> = ({ kind, frame }) => {
+  switch (kind) {
+    case "sweat": {
+      const t = (frame % 36) / 36;
+      return (
+        <path
+          transform={`translate(${266} ${96 + t * 40}) scale(${1 - t * 0.3})`}
+          d="M0 -18 Q12 0 0 10 Q-12 0 0 -18 Z"
+          fill="#6ec6ff"
+          opacity={1 - t * 0.6}
+          {...ink}
+          strokeWidth={4}
+        />
+      );
+    }
+    case "steam":
+      return (
+        <g>
+          {[0, 1, 2].map((i) => {
+            const t = ((frame + i * 10) % 30) / 30;
+            const x = 150 + i * 50 + Math.sin((frame + i * 20) / 5) * 6;
+            return (
+              <circle
+                key={i}
+                cx={x}
+                cy={40 - t * 70}
+                r={10 + t * 16}
+                fill="#fff"
+                opacity={1 - t}
+                {...ink}
+                strokeWidth={4}
+              />
+            );
+          })}
+        </g>
+      );
+    case "lightbulb": {
+      const glow = 1 + Math.sin(frame / 4) * 0.08;
+      return (
+        <g transform={`translate(200 -40) scale(${glow})`}>
+          {[...Array(8)].map((_, i) => {
+            const a = (i / 8) * Math.PI * 2;
+            return (
+              <path
+                key={i}
+                d={`M${Math.cos(a) * 44} ${Math.sin(a) * 44 - 6} L${Math.cos(a) * 58} ${Math.sin(a) * 58 - 6}`}
+                {...ink}
+                strokeWidth={4}
+              />
+            );
+          })}
+          <path
+            d="M-24 4 Q-34 -32 0 -36 Q34 -32 24 4 L14 16 L-14 16 Z"
+            fill="#ffd23f"
+            {...ink}
+          />
+          <rect x={-14} y={16} width={28} height={14} rx={3} fill="#bbb" {...ink} strokeWidth={4} />
+        </g>
+      );
+    }
+    case "question": {
+      const rot = Math.sin(frame / 5) * 12;
+      return (
+        <text
+          x={0}
+          y={0}
+          transform={`translate(282 40) rotate(${rot})`}
+          fontSize={90}
+          fontWeight={900}
+          fontFamily="Montserrat, Arial Black, sans-serif"
+          fill="#fff"
+          stroke={INK}
+          strokeWidth={SW}
+          paintOrder="stroke"
+          strokeLinejoin="round"
+          textAnchor="middle"
+        >
+          ?
+        </text>
+      );
+    }
+  }
+};
+
 // Stickman
 export const Stickman: React.FC<StickmanProps> = ({
   expression = "neutral",
@@ -389,6 +474,9 @@ export const Stickman: React.FC<StickmanProps> = ({
               <AccessoryArt key={a} kind={a} />
             ))}
           </g>
+          {effects.map((e) => (
+            <EffectArt key={e} kind={e} frame={frame} />
+          ))}
         </g>
       </g>
     </svg>
