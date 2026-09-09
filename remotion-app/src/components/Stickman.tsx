@@ -267,6 +267,65 @@ const Face: React.FC<{ expression: Expression; frame: number }> = ({
   }
 };
 
+// Accessories
+const AccessoryArt: React.FC<{ kind: Accessory }> = ({ kind }) => {
+  switch (kind) {
+    case "topHat":
+      return (
+        <g transform="rotate(-8 200 66)">
+          <rect x={160} y={4} width={80} height={62} rx={4} fill="#222" {...ink} />
+          <rect x={160} y={46} width={80} height={12} fill="#e63946" {...ink} strokeWidth={3} />
+          <path d="M132 68 L268 68" {...ink} strokeWidth={9} />
+        </g>
+      );
+    case "cap":
+      return (
+        <g>
+          <path d="M144 96 Q146 50 200 48 Q254 50 256 96 Z" fill="#e63946" {...ink} />
+          <path d="M248 94 Q290 92 304 104 L250 106" fill="#c1121f" {...ink} />
+          <circle cx={200} cy={48} r={6} fill="#c1121f" {...ink} strokeWidth={3} />
+        </g>
+      );
+    case "glasses":
+      return (
+        <g fill="none" {...ink} strokeWidth={4}>
+          <circle cx={180} cy={112} r={16} />
+          <circle cx={220} cy={112} r={16} />
+          <path d="M196 110 L204 110 M164 108 L146 102 M236 108 L254 102" />
+        </g>
+      );
+    case "sunglasses":
+      return (
+        <g>
+          <path d="M158 100 L198 100 L194 124 Q178 132 162 122 Z" fill={INK} {...ink} strokeWidth={3} />
+          <path d="M202 100 L242 100 L238 122 Q222 132 206 124 Z" fill={INK} {...ink} strokeWidth={3} />
+          <path d="M146 100 L254 100" {...ink} strokeWidth={4} />
+          <path d="M168 106 L176 106" stroke="#fff" strokeWidth={3} strokeLinecap="round" />
+        </g>
+      );
+    case "tie":
+      return (
+        <path
+          d="M192 184 L208 184 L204 196 L215 258 L200 276 L185 258 L196 196 Z"
+          fill="#e63946"
+          {...ink}
+          strokeWidth={4}
+        />
+      );
+    case "crown":
+      return (
+        <g transform="rotate(6 200 60)">
+          <path
+            d="M158 70 L150 22 L176 44 L200 12 L224 44 L250 22 L242 70 Z"
+            fill="#ffd23f"
+            {...ink}
+          />
+          <circle cx={200} cy={52} r={6} fill="#e63946" {...ink} strokeWidth={3} />
+        </g>
+      );
+  }
+};
+
 // Stickman
 export const Stickman: React.FC<StickmanProps> = ({
   expression = "neutral",
@@ -298,6 +357,9 @@ export const Stickman: React.FC<StickmanProps> = ({
   const legL = limbPath(hip, rig.legL, 95, 95);
   const legR = limbPath(hip, rig.legR, 95, 95);
 
+  const behindHead = accessories.filter((a) => a === "tie");
+  const onHead = accessories.filter((a) => a !== "tie");
+
   return (
     <svg
       viewBox="-50 -100 500 700"
@@ -311,6 +373,11 @@ export const Stickman: React.FC<StickmanProps> = ({
       <path d={legR.d} fill="none" {...ink} />
       <g transform={`rotate(${rig.lean} ${hip.x} ${hip.y})`}>
         <path d={`M200 ${neckY} L${hip.x} ${hip.y}`} fill="none" {...ink} />
+        {behindHead.map((a) => (
+          <g key={a} transform={`translate(0 ${rig.bodyY})`}>
+            <AccessoryArt kind={a} />
+          </g>
+        ))}
         <path d={armL.d} fill="none" {...ink} />
         <path d={armR.d} fill="none" {...ink} />
         <g transform={`translate(0 ${headY}) rotate(${rig.headTilt} 200 ${178})`}>
@@ -318,6 +385,9 @@ export const Stickman: React.FC<StickmanProps> = ({
           <circle cx={200} cy={120} r={58} fill="#fff" {...ink} />
           <g transform={facing === "left" ? "translate(400 0) scale(-1 1)" : undefined}>
             <Face expression={expression} frame={frame} />
+            {onHead.map((a) => (
+              <AccessoryArt key={a} kind={a} />
+            ))}
           </g>
         </g>
       </g>
