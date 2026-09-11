@@ -411,6 +411,85 @@ const EffectArt: React.FC<{ kind: Effect; frame: number }> = ({ kind, frame }) =
   }
 };
 
+// Held props
+const HeldArt: React.FC<{ kind: HeldProp; signText?: string; frame: number }> = ({
+  kind,
+  signText,
+  frame,
+}) => {
+  switch (kind) {
+    case "phone":
+      return (
+        <g transform="rotate(-8)">
+          <rect x={-16} y={-52} width={32} height={58} rx={6} fill="#2b2d42" {...ink} />
+          <rect x={-10} y={-44} width={20} height={36} rx={2} fill="#8ecae6" />
+        </g>
+      );
+    case "coffee":
+      return (
+        <g>
+          <path d="M-20 -40 L20 -40 L14 14 L-14 14 Z" fill="#fff" {...ink} />
+          <path d="M-18 -22 L18 -22 L16 -4 L-16 -4 Z" fill="#8d5524" {...ink} strokeWidth={3} />
+          <path d="M-24 -40 L24 -40" {...ink} strokeWidth={7} />
+          {[-8, 8].map((x, i) => (
+            <path
+              key={x}
+              d={`M${x} -52 q6 -10 0 -20`}
+              fill="none"
+              {...ink}
+              strokeWidth={3}
+              opacity={0.5 + 0.5 * Math.sin(frame / 4 + i)}
+            />
+          ))}
+        </g>
+      );
+    case "money":
+      return (
+        <g transform={`rotate(${-12 + Math.sin(frame / 3) * 6})`}>
+          <rect x={-40} y={-30} width={80} height={46} rx={4} fill="#8bd17c" {...ink} />
+          <circle cx={0} cy={-7} r={13} fill="#d8f3c8" {...ink} strokeWidth={3} />
+          <text
+            x={0}
+            y={2}
+            textAnchor="middle"
+            fontSize={24}
+            fontWeight={900}
+            fontFamily="Montserrat, Arial Black, sans-serif"
+            fill={INK}
+          >
+            $
+          </text>
+        </g>
+      );
+    case "briefcase":
+      return (
+        <g>
+          <path d="M-14 8 L-14 -2 L14 -2 L14 8" fill="none" {...ink} />
+          <rect x={-38} y={8} width={76} height={52} rx={6} fill="#8d5524" {...ink} />
+          <path d="M-38 28 L38 28" {...ink} strokeWidth={3} />
+        </g>
+      );
+    case "sign":
+      return (
+        <g>
+          <path d="M0 20 L0 -110" {...ink} strokeWidth={8} />
+          <rect x={-95} y={-200} width={190} height={96} rx={6} fill="#fff" {...ink} />
+          <text
+            x={0}
+            y={-140}
+            textAnchor="middle"
+            fontSize={signText && signText.length > 7 ? 26 : 38}
+            fontWeight={900}
+            fontFamily="Montserrat, Arial Black, sans-serif"
+            fill={INK}
+          >
+            {(signText ?? "!!!").toUpperCase()}
+          </text>
+        </g>
+      );
+  }
+};
+
 // Stickman
 export const Stickman: React.FC<StickmanProps> = ({
   expression = "neutral",
@@ -441,6 +520,8 @@ export const Stickman: React.FC<StickmanProps> = ({
   const armR = limbPath(shoulder, rig.armR, 85, 80);
   const legL = limbPath(hip, rig.legL, 95, 95);
   const legR = limbPath(hip, rig.legR, 95, 95);
+  // Prop goes in the hand on the facing side.
+  const hand = facing === "right" ? armR.end : armL.end;
 
   const behindHead = accessories.filter((a) => a === "tie");
   const onHead = accessories.filter((a) => a !== "tie");
@@ -465,6 +546,11 @@ export const Stickman: React.FC<StickmanProps> = ({
         ))}
         <path d={armL.d} fill="none" {...ink} />
         <path d={armR.d} fill="none" {...ink} />
+        {heldProp ? (
+          <g transform={`translate(${hand.x} ${hand.y})`}>
+            <HeldArt kind={heldProp} signText={signText} frame={frame} />
+          </g>
+        ) : null}
         <g transform={`translate(0 ${headY}) rotate(${rig.headTilt} 200 ${178})`}>
           <path d="M200 166 L200 182" {...ink} />
           <circle cx={200} cy={120} r={58} fill="#fff" {...ink} />
