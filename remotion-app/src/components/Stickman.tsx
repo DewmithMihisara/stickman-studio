@@ -138,8 +138,9 @@ const rigFor = (pose: Pose, frame: number): Rig => {
         bodyY: -hop * 22,
         shoulderY: -4,
         headTilt: Math.sin(frame / 6) * 4,
-        armL: [-150 - hop * 8, -168 - hop * 6],
-        armR: [150 + hop * 8, 168 + hop * 6],
+        // Elbows wide enough to clear the head, forearms up in a V.
+        armL: [-122 - hop * 6, -158 - hop * 6],
+        armR: [122 + hop * 6, 158 + hop * 6],
         legL: [-16 - hop * 6, -6],
         legR: [16 + hop * 6, 6],
       };
