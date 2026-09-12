@@ -1,4 +1,5 @@
 import React from "react";
+import { spring, useCurrentFrame, useVideoConfig } from "remotion";
 import { INK } from "./Stickman";
 
 export type PopKind =
@@ -214,4 +215,50 @@ const Art: React.FC<{ kind: PopKind; frame: number }> = ({ kind, frame }) => {
       );
     }
   }
+};
+
+export type PopPropProps = {
+  kind: PopKind;
+  /** Centre position in composition px. */
+  x: number;
+  y: number;
+  size?: number;
+  delay?: number;
+  rotate?: number;
+};
+
+/** Springs in, then wiggles. Use inside a <Sequence>. */
+export const PopProp: React.FC<PopPropProps> = ({
+  kind,
+  x,
+  y,
+  size = 220,
+  delay = 0,
+  rotate = 0,
+}) => {
+  const frame = useCurrentFrame();
+  const { fps } = useVideoConfig();
+  const pop = spring({
+    frame: frame - delay,
+    fps,
+    config: { damping: 9, stiffness: 220, mass: 0.7 },
+  });
+  const wiggle = Math.sin((frame + delay * 7) / 6) * 6;
+  const float = Math.sin((frame + delay * 5) / 9) * 10;
+  return (
+    <svg
+      viewBox="-80 -80 160 160"
+      width={size}
+      height={size}
+      style={{
+        position: "absolute",
+        left: x - size / 2,
+        top: y - size / 2 + float,
+        overflow: "visible",
+        transform: `scale(${pop}) rotate(${rotate + wiggle + (1 - pop) * -40}deg)`,
+      }}
+    >
+      <Art kind={kind} frame={frame} />
+    </svg>
+  );
 };
