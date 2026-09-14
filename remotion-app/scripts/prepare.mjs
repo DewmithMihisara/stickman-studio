@@ -130,6 +130,25 @@ const main = () => {
   if (timing === "estimated") {
     const est = estimateTiming(sentences);
     duration = Math.max(duration, est);
+    if (hasVoiceover) {
+      // Stretch the estimate to the real audio length.
+      try {
+        const audioSec = parseFloat(
+          execFileSync(
+            "ffprobe",
+            ["-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", AUDIO_PATH],
+            { encoding: "utf8" },
+          ),
+        );
+        if (audioSec > 0) {
+          const k = audioSec / est;
+          for (const s of sentences) for (const w of s.words) { w.start *= k; w.end *= k; }
+          duration = audioSec;
+        }
+      } catch {
+        // ffprobe unavailable: keep the estimate.
+      }
+    }
   }
   for (const s of sentences) {
     s.start = s.words[0].start;
