@@ -3,13 +3,30 @@ import difflib
 import json
 import os
 import re
+import shutil
+import subprocess
 import sys
+
+import numpy as np
 
 from faster_whisper import WhisperModel
 
 
 def norm(w: str) -> str:
     return re.sub(r"[^a-z0-9]", "", w.lower())
+
+
+def load_audio(path: str):
+    """Decode to 16 kHz mono float32 via ffmpeg."""
+    ffmpeg = shutil.which("ffmpeg")
+    if not ffmpeg:
+        return path  # let faster-whisper decode it itself
+    raw = subprocess.run(
+        [ffmpeg, "-v", "error", "-i", path, "-f", "f32le", "-ac", "1", "-ar", "16000", "-"],
+        check=True,
+        capture_output=True,
+    ).stdout
+    return np.frombuffer(raw, dtype=np.float32).copy()
 
 
 def main() -> None:
@@ -22,7 +39,7 @@ def main() -> None:
     model = WhisperModel(model_name, device="auto", compute_type="int8")
     prompt = " ".join(script_words)[:800]
     segments, info = model.transcribe(
-        audio_path,
+        load_audio(audio_path),
         word_timestamps=True,
         initial_prompt=prompt,
         vad_filter=False,
