@@ -36,7 +36,13 @@ def main() -> None:
 
     model_name = os.environ.get("WHISPER_MODEL", "base.en")
     print(f"[align] loading faster-whisper model '{model_name}'", file=sys.stderr)
-    model = WhisperModel(model_name, device="auto", compute_type="int8")
+    device = os.environ.get("WHISPER_DEVICE", "cpu")  # "cuda" needs cuBLAS/cuDNN installed
+    try:
+        # Skip the Hugging Face Hub network check when the model is already cached.
+        model = WhisperModel(model_name, device=device, compute_type="int8", local_files_only=True)
+    except Exception:
+        print("[align] model not cached yet - downloading", file=sys.stderr)
+        model = WhisperModel(model_name, device=device, compute_type="int8")
     prompt = " ".join(script_words)[:800]
     segments, info = model.transcribe(
         load_audio(audio_path),
