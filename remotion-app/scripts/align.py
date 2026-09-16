@@ -43,11 +43,10 @@ def main() -> None:
     except Exception:
         print("[align] model not cached yet - downloading", file=sys.stderr)
         model = WhisperModel(model_name, device=device, compute_type="int8")
-    prompt = " ".join(script_words)[:800]
+    # No initial_prompt: feeding the script as a prompt makes whisper skip speech.
     segments, info = model.transcribe(
         load_audio(audio_path),
         word_timestamps=True,
-        initial_prompt=prompt,
         vad_filter=False,
     )
     heard = [w for seg in segments for w in (seg.words or [])]
@@ -57,8 +56,10 @@ def main() -> None:
     b = [norm(w.word) for w in heard]
     timings: list = [None] * len(script_words)
     sm = difflib.SequenceMatcher(None, a, b, autojunk=False)
+    matched = 0
     for tag, i1, i2, j1, j2 in sm.get_opcodes():
         if tag == "equal":
+            matched += i2 - i1
             for k in range(i2 - i1):
                 hw = heard[j1 + k]
                 timings[i1 + k] = (hw.start, hw.end)
@@ -71,7 +72,11 @@ def main() -> None:
                     start + (end - start) * k / n,
                     start + (end - start) * (k + 1) / n,
                 )
-    matched = sum(1 for t in timings if t is not None)
+    if matched < 0.4 * len(script_words):
+        sys.exit(
+            f"[align] only {matched}/{len(script_words)} script words matched the audio - "
+            "does script.txt match the voiceover?"
+        )
 
     # Interpolate any remaining gaps between known neighbours.
     n = len(timings)
