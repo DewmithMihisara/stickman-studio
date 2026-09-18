@@ -45,6 +45,9 @@ export const Captions: React.FC<{ words: Word[]; fontFamily: string }> = ({
   if (pageIdx < 0) return null;
   const page = pages[pageIdx];
   const pageFrame = frame - Math.round((page.start - 0.05) * fps);
+  // Shrink long words to fit the column.
+  const longest = Math.max(...page.words.map((w) => w.text.length));
+  const fontSize = Math.min(104, Math.floor(840 / (longest * 0.8)));
   const enter = spring({ frame: pageFrame, fps, config: { damping: 12, stiffness: 260 } });
 
   return (
@@ -76,7 +79,7 @@ export const Captions: React.FC<{ words: Word[]; fontFamily: string }> = ({
               style={{
                 fontFamily,
                 fontWeight: 900,
-                fontSize: 104,
+                fontSize,
                 lineHeight: 1.1,
                 textTransform: "uppercase",
                 color: active ? "#ffd23f" : "#ffffff",
