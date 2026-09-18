@@ -62,7 +62,7 @@ export const Captions: React.FC<{ words: Word[]; fontFamily: string }> = ({
           flexWrap: "wrap",
           justifyContent: "center",
           alignItems: "center",
-          gap: "6px 26px",
+          gap: `6px ${Math.round(fontSize * 0.32)}px`,
           transform: `translateY(${(1 - enter) * 40}px) scale(${0.85 + enter * 0.15})`,
           opacity: Math.min(1, enter * 1.5),
         }}
