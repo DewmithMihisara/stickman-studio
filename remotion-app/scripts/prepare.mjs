@@ -1,0 +1,172 @@
+// Builds src/data/timeline.json from the script and voiceover.
+import { execFileSync } from "node:child_process";
+import crypto from "node:crypto";
+import fs from "node:fs";
+import path from "node:path";
+
+const APP = process.cwd();
+const SCRIPT_PATH = path.resolve(APP, "..", "workspace", "script.txt");
+const AUDIO_PATH = path.join(APP, "public", "voiceover.mp3");
+const OUT_PATH = path.join(APP, "src", "data", "timeline.json");
+const CACHE_DIR = path.join(APP, ".cache");
+const WORDS_PER_SEC = 2.6;
+
+const SAMPLE_SCRIPT = `Ever wonder why you're always broke?
+[thinking] It's not your salary. It's your habits.
+You buy coffee every single day. That's over a thousand dollars a year!
+[angry] And subscriptions? You forgot half of them exist.
+But here's the secret.
+Pay yourself first, before you spend a single cent.
+[running] Automate it, so you never have to think about it.
+Do this for one year, and watch your savings explode!`;
+
+const log = (...a) => console.log("[prepare]", ...a);
+
+const readScript = () => {
+  if (fs.existsSync(SCRIPT_PATH)) {
+    const txt = fs.readFileSync(SCRIPT_PATH, "utf8").trim();
+    if (txt) {
+      log(`Using script ${SCRIPT_PATH}`);
+      return txt;
+    }
+  }
+  log("No workspace/script.txt found - using sample script.");
+  return SAMPLE_SCRIPT;
+};
+
+// Split into sentences, each carrying its own [tags].
+const parseScript = (text) => {
+  const sentences = [];
+  let pendingTags = [];
+  for (const line of text.split(/\r?\n/)) {
+    // Split each line into sentences, keeping terminal punctuation.
+    const parts = line.match(/[^.!?]+[.!?]+["')\]]*|[^.!?]+$/g) ?? [];
+    for (let raw of parts) {
+      const tags = [...pendingTags];
+      pendingTags = [];
+      raw = raw.replace(/\[([^\]]+)\]/g, (_, t) => {
+        tags.push(...t.split(/[\s,]+/).filter(Boolean).map((s) => s.toLowerCase()));
+        return " ";
+      });
+      const clean = raw.replace(/\s+/g, " ").trim();
+      if (!clean) {
+        pendingTags = tags; // a line with only tags applies to the next sentence
+        continue;
+      }
+      sentences.push({ text: clean, tags, words: clean.split(" ") });
+    }
+  }
+  return sentences;
+};
+
+const estimateTiming = (sentences) => {
+  let t = 0.3;
+  for (const s of sentences) {
+    for (const w of s.words) {
+      const len = Math.max(0.22, (1 / WORDS_PER_SEC) * (0.6 + w.text.length / 8));
+      w.start = t;
+      w.end = t + len;
+      t += len;
+      if (/[,;:]$/.test(w.text)) t += 0.15;
+    }
+    t += 0.35;
+  }
+  return t;
+};
+
+const align = (sentences, scriptText) => {
+  const stat = fs.statSync(AUDIO_PATH);
+  const key = crypto
+    .createHash("sha1")
+    .update(`${stat.size}:${stat.mtimeMs}:${scriptText}`)
+    .digest("hex")
+    .slice(0, 16);
+  fs.mkdirSync(CACHE_DIR, { recursive: true });
+  const cachePath = path.join(CACHE_DIR, `align-${key}.json`);
+  if (fs.existsSync(cachePath)) {
+    log("Using cached faster-whisper alignment.");
+    return JSON.parse(fs.readFileSync(cachePath, "utf8"));
+  }
+  const wordsPath = path.join(CACHE_DIR, `words-${key}.json`);
+  fs.writeFileSync(
+    wordsPath,
+    JSON.stringify(sentences.flatMap((s) => s.words.map((w) => w.text))),
+  );
+  log("Aligning voiceover with faster-whisper (word_timestamps=True)...");
+  const python = process.env.PYTHON || (process.platform === "win32" ? "python" : "python3");
+  const out = execFileSync(
+    python,
+    [path.join(APP, "scripts", "align.py"), AUDIO_PATH, wordsPath],
+    { encoding: "utf8", stdio: ["ignore", "pipe", "inherit"], maxBuffer: 64 * 1024 * 1024 },
+  );
+  const result = JSON.parse(out.trim().split(/\r?\n/).pop());
+  fs.writeFileSync(cachePath, JSON.stringify(result));
+  return result;
+};
+
+const main = () => {
+  const scriptText = readScript();
+  const parsed = parseScript(scriptText);
+  const sentences = parsed.map((s) => ({
+    text: s.text,
+    tags: s.tags,
+    words: s.words.map((text) => ({ text, start: 0, end: 0 })),
+  }));
+
+  const hasVoiceover = fs.existsSync(AUDIO_PATH);
+  let duration = 0;
+  let timing = "estimated";
+  if (hasVoiceover) {
+    try {
+      const res = align(sentences, scriptText);
+      let i = 0;
+      for (const s of sentences) for (const w of s.words) Object.assign(w, res.words[i++]);
+      duration = res.duration;
+      timing = `faster-whisper (${res.matched}/${res.words.length} words matched)`;
+    } catch (e) {
+      console.warn("[prepare] WARNING: alignment failed, estimating timing instead:", e.message);
+    }
+  }
+  if (timing === "estimated") {
+    const est = estimateTiming(sentences);
+    duration = Math.max(duration, est);
+    if (hasVoiceover) {
+      // Stretch the estimate to the real audio length.
+      try {
+        const audioSec = parseFloat(
+          execFileSync(
+            "ffprobe",
+            ["-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", AUDIO_PATH],
+            { encoding: "utf8" },
+          ),
+        );
+        if (audioSec > 0) {
+          const k = audioSec / est;
+          for (const s of sentences) for (const w of s.words) { w.start *= k; w.end *= k; }
+          duration = audioSec;
+        }
+      } catch {
+        // ffprobe unavailable: keep the estimate.
+      }
+    }
+  }
+  for (const s of sentences) {
+    s.start = s.words[0].start;
+    s.end = s.words[s.words.length - 1].end;
+  }
+
+  const timeline = {
+    hasVoiceover,
+    timing,
+    durationInSeconds: Math.max(duration, sentences.at(-1)?.end ?? 1),
+    sentences,
+  };
+  fs.mkdirSync(path.dirname(OUT_PATH), { recursive: true });
+  fs.writeFileSync(OUT_PATH, JSON.stringify(timeline, null, 1));
+  log(
+    `Wrote timeline: ${sentences.length} sentences, ${timeline.durationInSeconds.toFixed(2)}s, ` +
+      `voiceover=${hasVoiceover}, timing=${timing}`,
+  );
+};
+
+main();

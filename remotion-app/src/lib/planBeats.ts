@@ -1,0 +1,227 @@
+import {
+  ACCESSORIES,
+  Accessory,
+  Effect,
+  EFFECTS,
+  Expression,
+  EXPRESSIONS,
+  HELD_PROPS,
+  HeldProp,
+  Pose,
+  POSES,
+} from "../components/Stickman";
+import { POP_KINDS, PopKind } from "../components/CartoonProps";
+
+export type Word = { text: string; start: number; end: number };
+export type Sentence = {
+  text: string;
+  tags: string[];
+  start: number;
+  end: number;
+  words: Word[];
+};
+export type Timeline = {
+  hasVoiceover: boolean;
+  timing: string;
+  durationInSeconds: number;
+  sentences: Sentence[];
+};
+
+export type Beat = {
+  index: number;
+  text: string;
+  startFrame: number;
+  endFrame: number;
+  pose: Pose;
+  expression: Expression;
+  facing: "left" | "right";
+  heldProp?: HeldProp;
+  signText?: string;
+  accessories: Accessory[];
+  effects: Effect[];
+  pops: PopKind[];
+  zoom: number;
+  shake: boolean;
+  x: number;
+  accent: string;
+};
+
+type Rule = {
+  re: RegExp;
+  pose?: Pose;
+  expression?: Expression;
+  held?: HeldProp;
+  pops?: PopKind[];
+  effects?: Effect[];
+  accessories?: Accessory[];
+  shake?: boolean;
+};
+
+// Earlier rules win for each field.
+const RULES: Rule[] = [
+  { re: /\b(fast|run|running|quick|quickly|hurry|rush|race|automate|escape)\b/, pose: "running", pops: ["lightning"] },
+  { re: /\b(win|won|yes|success|amazing|winner|champion|finally|explode)\b/, pose: "armsUp", expression: "smug", pops: ["trophy"] },
+  { re: /\b(angry|hate|worst|stupid|mad|annoying|forgot|furious)\b/, expression: "angry", effects: ["steam"], shake: true },
+  { re: /\b(broke|debt|lose|lost|poor|scam|fail|failed)\b/, expression: "shocked", pops: ["chartDown"], effects: ["sweat"] },
+  { re: /\b(idea|secret|trick|hack|tip|smart|realize|genius)\b/, expression: "smug", effects: ["lightbulb"] },
+  { re: /\b(rich|millionaire|wealthy|luxury)\b/, accessories: ["topHat"], pops: ["moneyStack"] },
+  { re: /\b(king|queen|boss)\b/, accessories: ["crown"] },
+  { re: /\b(cool|easy|chill)\b/, accessories: ["sunglasses"], expression: "smug" },
+  { re: /\b(study|learn|read|science|research|nerd)\b/, accessories: ["glasses"], expression: "thinking" },
+  { re: /\b(work|job|office|business|career|salary)\b/, held: "briefcase", accessories: ["tie"] },
+  { re: /\b(coffee|latte)\b/, held: "coffee" },
+  { re: /\b(phone|app|apps|subscriptions?|online|scroll|scrolling|social)\b/, held: "phone" },
+  { re: /\$|\b(money|cash|dollars?|pay|paid|savings?|cents?|price|cost|buy|bought|spend|spent|budget)\b/, held: "money", pops: ["coin", "moneyStack"] },
+  { re: /\b(grow|growth|increase|profit|invest|investing|double)\b/, pops: ["chartUp"] },
+  { re: /\b(time|year|years|day|daily|minutes?|hours?|late|forever|week|month)\b/, pops: ["clock"] },
+  { re: /\b(danger|risk|crash|disaster|bomb|trap)\b/, pops: ["bomb"], shake: true },
+  { re: /\b(fire|hot|burn|burning)\b/, pops: ["fire"] },
+  { re: /\b(love|heart|like)\b/, pops: ["heart"] },
+  { re: /\b(wrong|never|stop|don't|mistake|not)\b/, pops: ["cross"] },
+  { re: /\b(right|correct|done|works?)\b/, pops: ["check"] },
+  { re: /\b(but|however|actually|maybe|why|what|who|confused)\b/, pose: "shrugging" },
+  { re: /\b(you|your|look|this|here|that's)\b/, pose: "pointing" },
+  { re: /\b(think|wonder|thinking|hmm|consider)\b/, expression: "thinking" },
+];
+
+const ACCENTS = ["#ffd23f", "#8ecae6", "#ffadad", "#b9fbc0", "#cdb4db", "#ffc6a5"];
+const ZOOMS = [1.0, 1.14, 1.05, 1.22, 1.08];
+const IDLE_POSES: Pose[] = ["idle", "pointing", "idle", "shrugging"];
+
+const MAX_BEAT_SEC = 3.0;
+
+// Split long sentences so the visuals change every ~1.5-3s.
+const chunkSentence = (s: Sentence): { words: Word[]; tags: string[] }[] => {
+  const dur = s.end - s.start;
+  if (dur <= MAX_BEAT_SEC || s.words.length < 6) return [{ words: s.words, tags: s.tags }];
+  const pieces = Math.ceil(dur / MAX_BEAT_SEC);
+  const out: { words: Word[]; tags: string[] }[] = [];
+  let rest = s.words;
+  for (let p = pieces; p > 1 && rest.length >= 6; p--) {
+    const target = Math.round(rest.length / p);
+    // Prefer breaking right after a comma near the target.
+    let cut = target;
+    for (let d = 0; d <= 2; d++) {
+      if (/[,;:]$/.test(rest[target - 1 + d]?.text ?? "")) {
+        cut = target + d;
+        break;
+      }
+      if (/[,;:]$/.test(rest[target - 1 - d]?.text ?? "")) {
+        cut = target - d;
+        break;
+      }
+    }
+    cut = Math.max(3, Math.min(rest.length - 3, cut));
+    out.push({ words: rest.slice(0, cut), tags: out.length === 0 ? s.tags : [] });
+    rest = rest.slice(cut);
+  }
+  out.push({ words: rest, tags: out.length === 0 ? s.tags : [] });
+  return out;
+};
+
+export const planBeats = (timeline: Timeline, fps: number, totalFrames: number): Beat[] => {
+  const chunks = timeline.sentences.flatMap(chunkSentence).filter((c) => c.words.length);
+  const beats: Beat[] = [];
+  chunks.forEach((chunk, i) => {
+    const text = chunk.words.map((w) => w.text).join(" ");
+    const lower = text.toLowerCase();
+    const tags = chunk.tags;
+
+    let pose: Pose | undefined = POSES.find((p) => tags.includes(p.toLowerCase()));
+    let expression: Expression | undefined = EXPRESSIONS.find((e) => tags.includes(e));
+    let held: HeldProp | undefined;
+    let signText: string | undefined;
+    let shake = tags.includes("shake");
+    const pops = new Set<PopKind>();
+    const effects = new Set<Effect>();
+    const accessories = new Set<Accessory>();
+
+    for (const t of tags) {
+      const [k, v] = t.includes(":") ? t.split(":") : [t, t];
+      if (k === "sign") {
+        held = "sign";
+        signText = t.includes(":") ? v.replace(/_/g, " ") : undefined;
+      }
+      if ((k === "prop" || k === "hold") && HELD_PROPS.includes(v as HeldProp)) held = v as HeldProp;
+      else if (HELD_PROPS.includes(v as HeldProp)) held = v as HeldProp;
+      const pk = POP_KINDS.find((p) => p.toLowerCase() === v);
+      if (pk) pops.add(pk);
+      const ef = EFFECTS.find((e) => e.toLowerCase() === v);
+      if (ef) effects.add(ef);
+      const ac = ACCESSORIES.find((a) => a.toLowerCase() === v);
+      if (ac) accessories.add(ac);
+    }
+
+    for (const r of RULES) {
+      if (!r.re.test(lower)) continue;
+      pose ??= r.pose;
+      expression ??= r.expression;
+      held ??= r.held;
+      r.pops?.forEach((p) => pops.add(p));
+      r.effects?.forEach((e) => effects.add(e));
+      r.accessories?.forEach((a) => accessories.add(a));
+      if (r.shake) shake = true;
+    }
+
+    const exclaim = /!/.test(text);
+    const question = /\?/.test(text);
+    if (exclaim) {
+      shake = true;
+      expression ??= "shocked";
+      if (pops.size === 0) pops.add("exclaim");
+    }
+    if (question) {
+      expression ??= "thinking";
+      if (!effects.has("lightbulb")) effects.add("question");
+      if (pose === undefined) pose = "shrugging";
+    }
+    if (expression === "angry") shake = true;
+
+    const prev = beats[beats.length - 1];
+    if (!pose) {
+      pose = IDLE_POSES[i % IDLE_POSES.length];
+      if (prev && prev.pose === pose) pose = IDLE_POSES[(i + 1) % IDLE_POSES.length];
+    }
+    expression ??= i % 2 === 0 ? "neutral" : "smug";
+
+    // Character sits on the left when pointing/props, to leave room for the pops.
+    const popsArr = [...pops].slice(0, 3);
+    const side = pose === "pointing" || popsArr.length > 0 ? (i % 2 === 0 ? -1 : 1) : 0;
+    const x = 540 + side * 150;
+    const facing: "left" | "right" =
+      pose === "running" ? "right" : side > 0 ? "left" : side < 0 ? "right" : i % 2 ? "left" : "right";
+
+    const startSec = i === 0 ? 0 : chunk.words[0].start;
+    beats.push({
+      index: i,
+      text,
+      startFrame: Math.max(0, Math.round(startSec * fps)),
+      endFrame: totalFrames,
+      pose,
+      expression,
+      facing,
+      heldProp: held,
+      signText,
+      accessories: [...accessories],
+      effects: [...effects].slice(0, 2),
+      pops: popsArr,
+      zoom: shake ? 1.18 : ZOOMS[i % ZOOMS.length],
+      shake,
+      x,
+      accent: ACCENTS[i % ACCENTS.length],
+    });
+  });
+
+  // Ensure strictly increasing starts and chain ends.
+  for (let i = 1; i < beats.length; i++) {
+    beats[i].startFrame = Math.max(beats[i].startFrame, beats[i - 1].startFrame + 1);
+  }
+  for (let i = 0; i < beats.length - 1; i++) beats[i].endFrame = beats[i + 1].startFrame;
+  return beats;
+};
+
+export const beatAt = (beats: Beat[], frame: number): number => {
+  let idx = 0;
+  for (let i = 0; i < beats.length; i++) if (beats[i].startFrame <= frame) idx = i;
+  return idx;
+};
