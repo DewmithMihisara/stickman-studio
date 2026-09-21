@@ -7,6 +7,7 @@ import path from "node:path";
 const APP = process.cwd();
 const SCRIPT_PATH = path.resolve(APP, "..", "workspace", "script.txt");
 const AUDIO_PATH = path.join(APP, "public", "voiceover.mp3");
+const MUSIC_PATH = path.join(APP, "public", "music.mp3");
 const OUT_PATH = path.join(APP, "src", "data", "timeline.json");
 const CACHE_DIR = path.join(APP, ".cache");
 const WORDS_PER_SEC = 2.6;
@@ -157,6 +158,7 @@ const main = () => {
 
   const timeline = {
     hasVoiceover,
+    hasMusic: fs.existsSync(MUSIC_PATH),
     timing,
     durationInSeconds: Math.max(duration, sentences.at(-1)?.end ?? 1),
     sentences,
