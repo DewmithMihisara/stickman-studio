@@ -65,6 +65,12 @@ const Character: React.FC<{ beats: Beat[] }> = ({ beats }) => {
   );
 };
 
+const MUSIC_FULL = 0.18;
+const MUSIC_DUCKED = 0.07;
+
+const isSpeaking = (timeline: Timeline, t: number) =>
+  timeline.sentences.some((s) => t >= s.start - 0.25 && t <= s.end + 0.25);
+
 const popSlots = (beat: Beat): { x: number; y: number; size: number; rotate: number }[] => {
   if (beat.x < 540) {
     return [
@@ -118,6 +124,13 @@ export const MainVideo: React.FC<{ timeline: Timeline }> = ({ timeline }) => {
       </Camera>
       <Captions words={words} fontFamily={fontFamily} />
       {timeline.hasVoiceover ? <Audio src={staticFile("voiceover.mp3")} /> : null}
+      {timeline.hasMusic ? (
+        <Audio
+          src={staticFile("music.mp3")}
+          loop
+          volume={(f) => (isSpeaking(timeline, f / fps) ? MUSIC_DUCKED : MUSIC_FULL)}
+        />
+      ) : null}
     </AbsoluteFill>
   );
 };
