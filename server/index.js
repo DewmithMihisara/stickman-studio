@@ -105,6 +105,10 @@ app.use((err, _req, res, _next) => {
     res.status(err.status || (err instanceof multer.MulterError ? 400 : 500)).json({ error: err.message });
 });
 
-app.listen(cfg.PORT, () => {
+app.listen(cfg.PORT, (err) => {
+    if (err) {
+        console.error(`Cannot start on port ${cfg.PORT}: ${err.message}`);
+        process.exit(1);
+    }
     console.log(`Stickman Studio running at http://localhost:${cfg.PORT}`);
 });
