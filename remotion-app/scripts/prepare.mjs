@@ -25,7 +25,7 @@ const log = (...a) => console.log("[prepare]", ...a);
 
 const readScript = () => {
   if (fs.existsSync(SCRIPT_PATH)) {
-    const txt = fs.readFileSync(SCRIPT_PATH, "utf8").replace(/^﻿/, "").trim();
+    const txt = fs.readFileSync(SCRIPT_PATH, "utf8").replace(/^\uFEFF/, "").trim();
     if (txt) {
       log(`Using script ${SCRIPT_PATH}`);
       return txt;
