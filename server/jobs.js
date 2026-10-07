@@ -21,7 +21,10 @@ const setProgress = (job, stage, progress) => {
 };
 
 const handleLine = (job, line) => {
-    job.log.push(line);
+    const isProgress = /^(Rendered|Encoded) \d+\//.test(line);
+    const last = job.log[job.log.length - 1] || '';
+    if (isProgress && last.split(' ')[0] === line.split(' ')[0]) job.log[job.log.length - 1] = line;
+    else job.log.push(line);
     if (job.log.length > LOG_LIMIT) job.log.shift();
 
     if (/\[prepare\] Aligning/.test(line)) return setProgress(job, 'aligning', 3);
