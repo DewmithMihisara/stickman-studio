@@ -27,13 +27,33 @@ cd remotion-app && npm install
 
 ## Usage
 
-From the dashboard:
+### Dashboard
 
 ```bash
 npm start
 ```
 
-From the CLI:
+Open <http://localhost:4000> (set `PORT` to change it), then:
+
+1. Paste the script.
+2. Drop in the voiceover MP3, plus optional background music.
+3. Press **Generate video**.
+
+The progress panel shows each stage, an ETA and the renderer log, and you can cancel a render. Finished videos are saved to `out/<date>_<title>.mp4` and listed in the library, where you can play, download or delete them.
+
+API:
+
+| Method | Path | Purpose |
+| --- | --- | --- |
+| `GET` | `/api/health` | Dependency checks (`?force=1` to re-run) |
+| `POST` | `/api/jobs` | Start a render (multipart: `script`, `audio`, optional `music`) |
+| `GET` | `/api/jobs/active` | The running job, or `null` |
+| `GET` | `/api/jobs/:id` | Job status, progress, warnings and log |
+| `POST` | `/api/jobs/:id/cancel` | Cancel a running job |
+| `GET` | `/api/videos` | Rendered videos |
+| `DELETE` | `/api/videos/:name` | Delete a video |
+
+### CLI
 
 ```bash
 cd remotion-app

@@ -2,99 +2,85 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <title>Stickman Explainer Studio</title>
-  <style>
-    body { font-family: system-ui, sans-serif; max-width: 720px; margin: 40px auto; padding: 0 20px; background: #11131a; color: #f3f4f6; }
-    textarea { width: 100%; height: 200px; padding: 12px; border-radius: 8px; background: #1c1f2b; color: #fff; border: 1px solid #374151; font-size: 15px; }
-    .drop-zone { margin-top: 16px; padding: 28px; border: 2px dashed #60a5fa; border-radius: 10px; text-align: center; cursor: pointer; background: #161924; }
-    .drop-zone.dragover { background: #1e293b; border-color: #38bdf8; }
-    .actions { margin-top: 20px; display: flex; gap: 12px; }
-    button { padding: 12px 22px; border: none; border-radius: 8px; font-size: 15px; font-weight: 600; cursor: pointer; }
-    #createBtn { background: #2563eb; color: #fff; }
-    #clearBtn { background: #dc2626; color: #fff; }
-    .meta { margin-top: 10px; font-size: 13px; color: #9ca3af; word-break: break-all; }
-    #status { margin-top: 18px; padding: 12px; border-radius: 8px; background: #1c1f2b; white-space: pre-wrap; font-size: 14px; }
-  </style>
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Stickman Studio</title>
+  <link rel="stylesheet" href="styles.css" />
 </head>
 <body>
-  <h1>Stickman Explainer Studio</h1>
+  <header>
+    <div class="brand">
+      <div class="logo">ツ</div>
+      <h1>Stickman Studio</h1>
+    </div>
+    <div class="health">
+      <div id="health" class="health"></div>
+      <button id="healthRefresh" class="link" type="button" title="Re-check dependencies">↻</button>
+    </div>
+  </header>
 
-  <label for="scriptInput"><strong>Script Text</strong></label>
-  <textarea id="scriptInput" placeholder="Paste your explainer script here..."></textarea>
+  <main>
+    <section class="card">
+      <h2>New video</h2>
+      <form id="createForm">
+        <label class="field" for="scriptInput">Script</label>
+        <textarea id="scriptInput" placeholder="Paste the exact text that is spoken in your voiceover..."></textarea>
+        <div class="stats hint">
+          <span id="scriptStats">0 words</span>
+          <span>Shorts: 1–3 min</span>
+        </div>
+        <details class="tags">
+          <summary>Optional tags to control the visuals</summary>
+          <p>Put tags before a sentence, e.g. <code>[shocked] That's crazy!</code></p>
+          <p>Expressions: <code>neutral</code> <code>smug</code> <code>shocked</code> <code>thinking</code> <code>angry</code></p>
+          <p>Poses: <code>idle</code> <code>pointing</code> <code>shrugging</code> <code>running</code> <code>armsUp</code></p>
+          <p>Props: <code>prop:coffee</code> <code>prop:money</code> <code>prop:phone</code> <code>sign:BUY_NOW</code> <code>coin</code> <code>clock</code> <code>trophy</code> <code>bomb</code></p>
+          <p>Effects: <code>sweat</code> <code>steam</code> <code>lightbulb</code> <code>shake</code></p>
+        </details>
 
-  <div id="dropZone" class="drop-zone">
-    Drag &amp; drop your <strong>.mp3</strong> voiceover here, or click to select
-    <input type="file" id="audioInput" accept=".mp3,audio/mpeg" hidden />
-  </div>
-  <div id="fileInfo" class="meta">No MP3 selected.</div>
+        <label class="field">Voiceover MP3 <span class="hint">(required)</span></label>
+        <div id="audioDrop" class="drop" tabindex="0">
+          Drop the voiceover here, or click to choose a file
+        </div>
+        <input type="file" id="audioInput" accept="audio/*,.mp3" hidden />
+        <div id="audioMsg" class="msg"></div>
 
-  <div class="actions">
-    <button id="createBtn" type="button">Create</button>
-    <button id="clearBtn" type="button">Clear</button>
-  </div>
+        <label class="field">Background music <span class="hint">(optional, ducked under the voice)</span></label>
+        <div id="musicDrop" class="drop" tabindex="0">
+          Drop a music track here, or click to choose a file
+        </div>
+        <input type="file" id="musicInput" accept="audio/*,.mp3" hidden />
 
-  <div id="status">Ready.</div>
+        <button id="generateBtn" class="primary" type="submit" disabled>Generate video</button>
+        <div id="formMsg" class="msg error"></div>
+      </form>
+    </section>
 
-  <script>
-    const scriptInput = document.getElementById('scriptInput');
-    const dropZone = document.getElementById('dropZone');
-    const audioInput = document.getElementById('audioInput');
-    const fileInfo = document.getElementById('fileInfo');
-    const createBtn = document.getElementById('createBtn');
-    const clearBtn = document.getElementById('clearBtn');
-    const statusBox = document.getElementById('status');
+    <section class="card">
+      <h2>Progress</h2>
+      <div id="jobPanel">
+        <div class="empty">No video in progress. Paste a script, add the voiceover and press Generate.</div>
+      </div>
+    </section>
 
-    let selectedFile = null;
+    <section class="card wide">
+      <h2>
+        Library
+        <button id="libraryRefresh" class="link" type="button">Refresh</button>
+      </h2>
+      <div id="library" class="library"></div>
+      <div id="libraryEmpty" class="empty" hidden>No videos yet.</div>
+    </section>
+  </main>
 
-    function setAudioFile(file) {
-      if (!file) return;
-      selectedFile = file;
-      const resolvedRef = file.path || `workspace/voiceover.mp3 (uploaded from ${file.name})`;
-      fileInfo.textContent = `Selected: ${file.name} | Local target: ${resolvedRef}`;
-    }
+  <dialog id="playerDialog">
+    <h3 id="playerTitle"></h3>
+    <video id="playerVideo" controls></video>
+    <div class="actions">
+      <a id="playerDownload" class="btn small" download>Download</a>
+      <button class="small" type="button" data-close>Close</button>
+    </div>
+  </dialog>
 
-    dropZone.addEventListener('click', () => audioInput.click());
-    audioInput.addEventListener('change', (e) => setAudioFile(e.target.files[0]));
-
-    dropZone.addEventListener('dragover', (e) => {
-      e.preventDefault();
-      dropZone.classList.add('dragover');
-    });
-    dropZone.addEventListener('dragleave', () => dropZone.classList.remove('dragover'));
-    dropZone.addEventListener('drop', (e) => {
-      e.preventDefault();
-      dropZone.classList.remove('dragover');
-      const file = e.dataTransfer.files[0];
-      if (file) setAudioFile(file);
-    });
-
-    createBtn.addEventListener('click', async () => {
-      const formData = new FormData();
-      formData.append('script', scriptInput.value);
-      if (selectedFile) {
-        formData.append('audio', selectedFile);
-      }
-
-      statusBox.textContent = 'Generating stickman video to out/final.mp4...';
-      const res = await fetch('/api/create', { method: 'POST', body: formData });
-      const data = await res.json();
-      statusBox.textContent = res.ok
-        ? `Done! Saved to: ${data.outputPath}`
-        : `Error: ${data.error}`;
-    });
-
-    clearBtn.addEventListener('click', async () => {
-      scriptInput.value = '';
-      audioInput.value = '';
-      selectedFile = null;
-      fileInfo.textContent = 'No MP3 selected.';
-
-      const res = await fetch('/api/clear', { method: 'POST' });
-      const data = await res.json();
-      statusBox.textContent = res.ok
-        ? 'Cleared script text and deleted staged script & MP3 files.'
-        : 'Failed to clear files.';
-    });
-  </script>
+  <script type="module" src="js/main.js"></script>
 </body>
 </html>
