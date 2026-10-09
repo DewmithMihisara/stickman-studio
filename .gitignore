@@ -10,6 +10,7 @@ workspace/*
 !workspace/reference/
 
 remotion-app/public/voiceover.mp3
+remotion-app/public/music.mp3
 remotion-app/src/data/timeline.json
 
 remotion-app/.agents/
