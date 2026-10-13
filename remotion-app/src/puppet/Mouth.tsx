@@ -7,9 +7,9 @@ export type MouthProps = {
   y: number;
   /** Half width. */
   w: number;
-  /** Bottom edge control point (bigger = more open). */
+  /** Bottom lip depth below the corners (bigger = more open). */
   depth: number;
-  /** Top edge control point (positive = smiling top lip). */
+  /** Top lip offset (positive = smiling top lip). */
   top?: number;
   /** Corner height offset (positive = drooping corners). */
   corner?: number;
@@ -33,9 +33,10 @@ export const Mouth: React.FC<MouthProps> = ({
   bottomTeeth = false,
 }) => {
   const clip = useSvgId("mouth");
-  const d = `M${-w} ${corner} Q0 ${top} ${w} ${corner} Q0 ${depth} ${-w} ${corner} Z`;
-  const innerTop = (corner + top) / 2;
-  const innerBottom = (corner + depth) / 2;
+  const c = corner;
+  const open = Math.max(1, depth - top);
+  const band = Math.min(15, Math.max(7, open * 0.36));
+  const d = `M${-w} ${c} Q0 ${2 * top - c} ${w} ${c} Q0 ${2 * depth - c} ${-w} ${c} Z`;
   return (
     <g transform={`translate(${x} ${y}) rotate(${tilt})`}>
       <defs>
@@ -46,15 +47,20 @@ export const Mouth: React.FC<MouthProps> = ({
       <path d={d} fill="#1b1b1b" />
       <g clipPath={`url(#${clip})`}>
         {tongue ? (
-          <ellipse cx={w * 0.1} cy={innerBottom + 2} rx={w * 0.55} ry={Math.max(6, (depth - top) * 0.32)} fill="#ff6b6b" />
+          <ellipse cx={w * 0.12} cy={depth - open * 0.12} rx={w * 0.55} ry={Math.max(5, open * 0.36)} fill="#ff6b6b" />
         ) : null}
         {teeth ? (
           <path
-            d={`M${-w - 2} ${corner - 40} L${w + 2} ${corner - 40} L${w + 2} ${corner + 1} Q0 ${innerTop + 13} ${-w - 2} ${corner + 1} Z`}
+            d={`M${-w - 2} ${c - 80} L${w + 2} ${c - 80} L${w + 2} ${c} Q0 ${2 * (top + band) - c} ${-w - 2} ${c} Z`}
             fill="#ffffff"
           />
         ) : null}
-        {bottomTeeth ? <rect x={-w} y={innerBottom + 2} width={w * 2} height={30} fill="#ffffff" /> : null}
+        {bottomTeeth ? (
+          <path
+            d={`M${-w - 2} ${c} Q0 ${2 * (depth - band) - c} ${w + 2} ${c} L${w + 2} ${c + 80} L${-w - 2} ${c + 80} Z`}
+            fill="#ffffff"
+          />
+        ) : null}
       </g>
       <path d={d} fill="none" stroke={INK} strokeWidth={6} strokeLinejoin="round" />
     </g>
