@@ -44,7 +44,7 @@ export const SuitTorso: React.FC<{ top: number; hip: number; sw: number; jacket:
   jacket,
   tie,
 }) => {
-  const hem = hip + 28;
+  const hem = hip + 34;
   return (
     <g>
       <path
@@ -54,7 +54,7 @@ export const SuitTorso: React.FC<{ top: number; hip: number; sw: number; jacket:
         strokeWidth={6}
         strokeLinejoin="round"
       />
-      <path d={`M-22 ${top - 2} L0 ${top + 70} L22 ${top - 2} Z`} fill="#ffffff" stroke={INK} strokeWidth={4} strokeLinejoin="round" />
+      <path d={`M-30 ${top - 4} L0 ${top + 78} L30 ${top - 4} Z`} fill="#ffffff" stroke={INK} strokeWidth={4} strokeLinejoin="round" />
       <path
         d={`M-6 ${top + 6} L6 ${top + 6} L9 ${top + 52} L0 ${top + 66} L-9 ${top + 52} Z`}
         fill={tie}
@@ -63,13 +63,13 @@ export const SuitTorso: React.FC<{ top: number; hip: number; sw: number; jacket:
         strokeLinejoin="round"
       />
       <path
-        d={`M-24 ${top - 2} L-4 ${top + 84} M24 ${top - 2} L4 ${top + 84}`}
+        d={`M-32 ${top - 4} L-4 ${top + 92} M32 ${top - 4} L4 ${top + 92}`}
         stroke={INK}
         strokeWidth={5}
         strokeLinecap="round"
       />
       <path
-        d={`M-30 ${top + 4} L-12 ${top + 60} M30 ${top + 4} L12 ${top + 60}`}
+        d={`M-44 ${top + 4} L-16 ${top + 70} M44 ${top + 4} L16 ${top + 70}`}
         stroke="#4b525d"
         strokeWidth={4}
         strokeLinecap="round"
