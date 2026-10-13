@@ -70,7 +70,7 @@ export const Face: React.FC<FaceProps> = ({ expression, open = 0, blink = 0 }) =
           <Dot x={-32} y={-8} {...eye} />
           <Dot x={32} y={-8} {...eye} />
           {talking ? (
-            <Mouth y={34} w={20 + talk * 6} top={4} depth={10 + talk * 30} tongue={talk > 0.4} teeth />
+            <Mouth y={34} w={20 + talk * 6} top={2} depth={5 + talk * 18} tongue={talk > 0.4} teeth />
           ) : (
             <path d="M-22 34 Q0 46 22 34" {...line} strokeWidth={7} />
           )}
@@ -83,7 +83,7 @@ export const Face: React.FC<FaceProps> = ({ expression, open = 0, blink = 0 }) =
           <Brow d="M16 -48 Q34 -60 52 -46" />
           <Dot x={-32} y={-10} {...eye} />
           <Dot x={32} y={-10} {...eye} />
-          <Mouth y={26} w={40} top={8} depth={44 + talk * 16} teeth tongue />
+          <Mouth y={22} w={50} top={6} depth={38 + talk * 8} teeth tongue />
           <path d="M-54 24 Q-50 34 -42 36" {...line} strokeWidth={4} />
           <path d="M54 24 Q50 34 42 36" {...line} strokeWidth={4} />
         </g>
@@ -98,7 +98,7 @@ export const Face: React.FC<FaceProps> = ({ expression, open = 0, blink = 0 }) =
           <Dot x={34} y={-8} rx={8} ry={9} {...eye} />
           <Lid x={-32} y={-13} w={16} tilt={-1} />
           <Lid x={34} y={-15} w={15} tilt={1} />
-          <Mouth x={6} y={26} w={46} top={-2} depth={30 + talk * 18} tilt={-9} teeth tongue={talk > 0.3} />
+          <Mouth x={4} y={26} w={54} top={-2} depth={24 + talk * 10} tilt={-10} teeth bottomTeeth={talk < 0.3} tongue={talk > 0.3} />
           <path d="M52 8 Q62 18 56 30" {...line} strokeWidth={4} />
           <path d="M-14 66 Q2 72 18 66" {...line} strokeWidth={4} opacity={0.6} />
         </g>
@@ -111,7 +111,7 @@ export const Face: React.FC<FaceProps> = ({ expression, open = 0, blink = 0 }) =
           <BigEye x={-32} y={-14} />
           <BigEye x={32} y={-14} />
           <path d="M-62 -36 l-8 -6 M-64 -16 l-10 0 M62 -36 l8 -6 M64 -16 l10 0" {...line} strokeWidth={3.5} />
-          <Mouth y={36} w={20 + talk * 4} top={-14} depth={44 + talk * 10} tongue />
+          <Mouth y={38} w={20 + talk * 4} top={-12} depth={24 + talk * 6} tongue />
         </g>
       );
     case "panic":
@@ -121,7 +121,7 @@ export const Face: React.FC<FaceProps> = ({ expression, open = 0, blink = 0 }) =
           <Brow d="M14 -62 Q36 -52 54 -44" />
           <BigEye x={-32} y={-12} r={20} px={6} py={2} pr={6} />
           <BigEye x={32} y={-12} r={20} px={6} py={2} pr={6} />
-          <Mouth y={38} w={32} top={-10} corner={8} depth={34 + talk * 12} teeth tongue />
+          <Mouth y={38} w={32} top={-6} corner={8} depth={24 + talk * 8} teeth tongue />
           <Sweat x={-80} y={-50} />
           <Sweat x={-92} y={-14} s={0.8} />
           <Sweat x={84} y={-58} s={0.9} />
@@ -135,7 +135,7 @@ export const Face: React.FC<FaceProps> = ({ expression, open = 0, blink = 0 }) =
           <Dot x={-26} y={-14} {...eye} />
           <Dot x={38} y={-14} {...eye} />
           {talking ? (
-            <Mouth x={8} y={38} w={16} top={2} depth={8 + talk * 22} tilt={-6} />
+            <Mouth x={8} y={38} w={16} top={1} depth={4 + talk * 12} tilt={-6} />
           ) : (
             <path d="M-8 40 Q8 32 28 40" {...line} strokeWidth={7} />
           )}
@@ -150,7 +150,7 @@ export const Face: React.FC<FaceProps> = ({ expression, open = 0, blink = 0 }) =
           <Dot x={30} y={-10} rx={8} ry={9} {...eye} />
           <path d="M-8 -50 l-4 -10 M0 -52 l0 -11 M8 -50 l4 -10" {...line} strokeWidth={3.5} opacity={0.7} />
           {talking ? (
-            <Mouth y={42} w={30} top={-14} corner={10} depth={14 + talk * 22} teeth bottomTeeth={talk > 0.5} tongue />
+            <Mouth y={42} w={30} top={-8} corner={10} depth={10 + talk * 12} teeth bottomTeeth={talk > 0.5} tongue />
           ) : (
             <path d="M-28 48 Q0 30 28 48" {...line} strokeWidth={8} />
           )}
@@ -165,7 +165,7 @@ export const Face: React.FC<FaceProps> = ({ expression, open = 0, blink = 0 }) =
           <Dot x={30} y={-8} {...eye} />
           <path d="M-34 8 Q-40 22 -34 30 Q-28 22 -34 8 Z" fill="#7cc8ff" stroke={INK} strokeWidth={3} />
           {talking ? (
-            <Mouth y={44} w={20} top={-10} corner={8} depth={6 + talk * 20} />
+            <Mouth y={44} w={20} top={-6} corner={8} depth={4 + talk * 10} />
           ) : (
             <path d="M-22 50 Q0 34 22 50" {...line} strokeWidth={7} />
           )}
@@ -178,7 +178,7 @@ export const Face: React.FC<FaceProps> = ({ expression, open = 0, blink = 0 }) =
           <Brow d="M16 -52 Q34 -64 52 -50" />
           <path d="M-46 -6 Q-32 -24 -18 -6" {...line} strokeWidth={8} />
           <path d="M18 -6 Q32 -24 46 -6" {...line} strokeWidth={8} />
-          <Mouth y={22} w={46} top={10} depth={62 + talk * 8} teeth tongue />
+          <Mouth y={20} w={48} top={6} depth={44 + talk * 4} teeth tongue />
         </g>
       );
     case "confused":
@@ -189,7 +189,7 @@ export const Face: React.FC<FaceProps> = ({ expression, open = 0, blink = 0 }) =
           <Dot x={-32} y={-12} rx={9} ry={13} {...eye} />
           <Dot x={32} y={-8} rx={7} ry={8} {...eye} />
           {talking ? (
-            <Mouth x={4} y={40} w={18} top={-4} corner={4} depth={8 + talk * 20} tilt={8} />
+            <Mouth x={4} y={40} w={18} top={-2} corner={4} depth={4 + talk * 10} tilt={8} />
           ) : (
             <path d="M-24 42 Q-12 34 0 42 Q12 50 24 40" {...line} strokeWidth={7} />
           )}
@@ -204,7 +204,7 @@ export const Face: React.FC<FaceProps> = ({ expression, open = 0, blink = 0 }) =
           <Dot x={30} y={-12} rx={8} ry={8} {...eye} />
           <Lid x={-30} y={-18} w={14} tilt={2} />
           <Lid x={30} y={-18} w={14} tilt={-2} />
-          <Mouth y={34} w={30} top={4} corner={-2} depth={18 + talk * 18} teeth bottomTeeth />
+          <Mouth y={34} w={32} top={2} corner={-2} depth={14 + talk * 8} teeth bottomTeeth />
         </g>
       );
     case "deadpan":
@@ -217,7 +217,7 @@ export const Face: React.FC<FaceProps> = ({ expression, open = 0, blink = 0 }) =
           <Lid x={-30} y={-11} w={16} />
           <Lid x={30} y={-11} w={16} />
           {talking ? (
-            <Mouth y={38} w={18} top={0} depth={4 + talk * 14} />
+            <Mouth y={38} w={18} top={0} depth={2 + talk * 7} />
           ) : (
             <path d="M-20 40 L20 40" {...line} strokeWidth={7} />
           )}
