@@ -3,16 +3,17 @@ import { Limb, Outfit, Pose } from "./types";
 
 export const DIM = {
   headR: 95,
+  headScale: 1.18,
   shoulderY: -350,
   hipY: -195,
-  hipW: 22,
+  hipW: 26,
   upperArm: 84,
   foreArm: 78,
   thigh: 98,
   shin: 97,
 };
 
-export const shoulderWidth = (outfit: Outfit) => (outfit.kind === "suit" ? 54 : 34);
+export const shoulderWidth = (outfit: Outfit) => (outfit.kind === "suit" ? 72 : 34);
 
 export type Pt = { x: number; y: number };
 
