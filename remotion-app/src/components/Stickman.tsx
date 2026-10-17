@@ -269,7 +269,7 @@ const Face: React.FC<{ expression: Expression; frame: number }> = ({
 };
 
 // Accessories
-const AccessoryArt: React.FC<{ kind: Accessory }> = ({ kind }) => {
+export const AccessoryArt: React.FC<{ kind: Accessory }> = ({ kind }) => {
   switch (kind) {
     case "topHat":
       return (
@@ -328,7 +328,7 @@ const AccessoryArt: React.FC<{ kind: Accessory }> = ({ kind }) => {
 };
 
 // Effects
-const EffectArt: React.FC<{ kind: Effect; frame: number }> = ({ kind, frame }) => {
+export const EffectArt: React.FC<{ kind: Effect; frame: number }> = ({ kind, frame }) => {
   switch (kind) {
     case "sweat": {
       const t = (frame % 36) / 36;
@@ -413,7 +413,7 @@ const EffectArt: React.FC<{ kind: Effect; frame: number }> = ({ kind, frame }) =
 };
 
 // Held props
-const HeldArt: React.FC<{ kind: HeldProp; signText?: string; frame: number }> = ({
+export const HeldArt: React.FC<{ kind: HeldProp; signText?: string; frame: number }> = ({
   kind,
   signText,
   frame,
