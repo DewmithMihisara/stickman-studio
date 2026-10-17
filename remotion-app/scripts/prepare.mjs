@@ -11,6 +11,8 @@ const MUSIC_PATH = path.join(APP, "public", "music.mp3");
 const OUT_PATH = path.join(APP, "src", "data", "timeline.json");
 const CACHE_DIR = path.join(APP, ".cache");
 const WORDS_PER_SEC = 2.6;
+const FPS = 30;
+const RATE = 12000;
 
 const SAMPLE_SCRIPT = `Ever wonder why you're always broke?
 [thinking] It's not your salary. It's your habits.
@@ -105,6 +107,38 @@ const align = (sentences, scriptText) => {
   return result;
 };
 
+// Per-frame mouth openness as digits 0-9.
+const mouthEnvelope = () => {
+  const raw = execFileSync(
+    "ffmpeg",
+    ["-v", "error", "-i", AUDIO_PATH, "-ac", "1", "-ar", String(RATE), "-f", "s16le", "-"],
+    { maxBuffer: 512 * 1024 * 1024 },
+  );
+  const pcm = new Int16Array(raw.buffer, raw.byteOffset, Math.floor(raw.length / 2));
+  const hop = RATE / FPS;
+  const rms = [];
+  for (let i = 0; i < pcm.length; i += hop) {
+    let sum = 0;
+    const end = Math.min(pcm.length, i + hop);
+    for (let j = i; j < end; j++) sum += pcm[j] * pcm[j];
+    rms.push(Math.sqrt(sum / Math.max(1, end - i)));
+  }
+  const peak = [...rms].sort((x, y) => x - y)[Math.floor(rms.length * 0.95)] || 1;
+  const gate = peak * 0.12;
+  const n = rms.map((v) => Math.max(0, Math.min(1, (v - gate) / (peak - gate))));
+  // local contrast so syllables flap
+  const avg = n.map((_, i) => {
+    let sum = 0;
+    let c = 0;
+    for (let j = i - 5; j <= i + 5; j++) if (n[j] !== undefined) (sum += n[j]), c++;
+    return sum / c;
+  });
+  return n
+    .map((v, i) => (v < 0.02 ? 0 : Math.max(0.15, Math.min(1, 0.3 + (v - avg[i]) * 0.9 + v * 0.35))))
+    .map((v) => Math.round(v * 9))
+    .join("");
+};
+
 const main = () => {
   const scriptText = readScript();
   const parsed = parseScript(scriptText);
@@ -156,12 +190,22 @@ const main = () => {
     s.end = s.words[s.words.length - 1].end;
   }
 
+  let mouth;
+  if (hasVoiceover) {
+    try {
+      mouth = mouthEnvelope();
+    } catch (e) {
+      console.warn("[prepare] WARNING: mouth envelope failed:", e.message);
+    }
+  }
+
   const timeline = {
     hasVoiceover,
     hasMusic: fs.existsSync(MUSIC_PATH),
     timing,
     durationInSeconds: Math.max(duration, sentences.at(-1)?.end ?? 1),
     sentences,
+    mouth,
   };
   fs.mkdirSync(path.dirname(OUT_PATH), { recursive: true });
   fs.writeFileSync(OUT_PATH, JSON.stringify(timeline, null, 1));

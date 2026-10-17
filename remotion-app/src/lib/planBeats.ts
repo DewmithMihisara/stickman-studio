@@ -26,6 +26,7 @@ export type Timeline = {
   timing: string;
   durationInSeconds: number;
   sentences: Sentence[];
+  mouth?: string;
 };
 
 export type Beat = {
