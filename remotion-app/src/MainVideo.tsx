@@ -13,18 +13,37 @@ import { Background, GROUND_Y } from "./components/Background";
 import { Camera } from "./components/Camera";
 import { Captions } from "./components/Captions";
 import { PopProp } from "./components/CartoonProps";
-import { Stickman } from "./components/Stickman";
-import { Beat, beatAt, planBeats, Timeline } from "./lib/planBeats";
+import { Pose } from "./components/Stickman";
+import { mouthAt } from "./lib/lipSync";
+import { CAST } from "./puppet/cast";
+import { HeadExtras, HeldExtra } from "./puppet/Extras";
+import { Puppet, PUPPET_VIEWBOX } from "./puppet/Puppet";
+import { ActionName } from "./puppet/types";
+import { Beat, beatAt, planBeats, Timeline, Word } from "./lib/planBeats";
 
 const { fontFamily } = loadFont("normal", { weights: ["900"], subsets: ["latin"] });
 
-const CHAR_H = 1000;
-const CHAR_W = (CHAR_H * 5) / 7;
-// Stickman viewBox is "-50 -100 500 700": body centre x=200, feet y≈566.
-const CHAR_CX = ((200 + 50) / 500) * CHAR_W;
-const CHAR_FEET = ((566 + 100) / 700) * CHAR_H;
+const CAST_MEMBER = CAST.boss;
+const CHAR_H = 860;
+const CHAR_W = (CHAR_H * PUPPET_VIEWBOX.w) / PUPPET_VIEWBOX.h;
+const CHAR_CX = CHAR_W / 2;
+const CHAR_FEET = (-PUPPET_VIEWBOX.y / PUPPET_VIEWBOX.h) * CHAR_H;
 
-const Character: React.FC<{ beats: Beat[] }> = ({ beats }) => {
+const ACTION_FOR: Record<Pose, ActionName> = {
+  idle: "talk",
+  pointing: "point",
+  shrugging: "shrug",
+  running: "run",
+  armsUp: "celebrate",
+};
+
+const actionFor = (beat: Beat | undefined, speaking: boolean): ActionName | undefined => {
+  if (!beat) return undefined;
+  const a = ACTION_FOR[beat.pose];
+  return a === "talk" && !speaking ? "idle" : a;
+};
+
+const Character: React.FC<{ beats: Beat[]; timeline: Timeline; words: Word[] }> = ({ beats, timeline, words }) => {
   const frame = useCurrentFrame();
   const { fps } = useVideoConfig();
   const i = beatAt(beats, frame);
@@ -34,10 +53,11 @@ const Character: React.FC<{ beats: Beat[] }> = ({ beats }) => {
   const s = spring({ frame: local, fps, config: { damping: 13, stiffness: 190 } });
   const fromX = prev?.x ?? beat.x;
   const x = fromX + (beat.x - fromX) * s;
-  // Squash on each beat, spring back with a little stretch.
   const squash = spring({ frame: local, fps, config: { damping: 7, stiffness: 260 } });
   const sy = prev ? 0.9 + 0.1 * squash : 1;
   const sx = prev ? 1.06 - 0.06 * squash : 1;
+  const speaking = isSpeaking(timeline, frame / fps);
+  const mirrored = beat.facing === "left";
 
   return (
     <div
@@ -49,17 +69,21 @@ const Character: React.FC<{ beats: Beat[] }> = ({ beats }) => {
         transform: `scale(${sx}, ${sy})`,
       }}
     >
-      <Stickman
-        height={CHAR_H}
-        pose={beat.pose}
-        fromPose={prev?.pose}
-        poseProgress={prev ? s : 1}
+      <Puppet
+        cast={CAST_MEMBER}
+        action={actionFor(beat, speaking)}
+        fromAction={actionFor(prev, speaking)}
+        blend={prev ? Math.min(1, s) : 1}
         expression={beat.expression}
+        mouthOpen={mouthAt(timeline, words, frame, fps)}
         facing={beat.facing}
-        heldProp={beat.heldProp}
-        signText={beat.signText}
-        accessories={beat.accessories}
-        effects={beat.effects}
+        height={CHAR_H}
+        holding={
+          beat.heldProp ? (
+            <HeldExtra kind={beat.heldProp} signText={beat.signText} frame={frame} mirrored={mirrored} />
+          ) : undefined
+        }
+        headFx={<HeadExtras accessories={beat.accessories} effects={beat.effects} frame={frame} mirrored={mirrored} />}
       />
     </div>
   );
@@ -105,7 +129,7 @@ export const MainVideo: React.FC<{ timeline: Timeline }> = ({ timeline }) => {
     <AbsoluteFill style={{ backgroundColor: "#f7f3e8" }}>
       <Camera beats={beats}>
         <Background beats={beats} />
-        <Character beats={beats} />
+        <Character beats={beats} timeline={timeline} words={words} />
         {beats.map((beat) => {
           const slots = popSlots(beat);
           return (
