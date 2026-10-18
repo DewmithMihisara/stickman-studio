@@ -35,7 +35,7 @@ export const Camera: React.FC<{ beats: Beat[]; children: React.ReactNode }> = ({
   return (
     <AbsoluteFill
       style={{
-        transformOrigin: `${focusX}px 820px`,
+        transformOrigin: `${focusX}px 900px`,
         transform: `translate(${dx}px, ${dy}px) rotate(${rot}deg) scale(${zoom + punch})`,
       }}
     >

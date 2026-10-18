@@ -3,7 +3,7 @@ import { AbsoluteFill, interpolateColors, spring, useCurrentFrame, useVideoConfi
 import { Beat, beatAt } from "../lib/planBeats";
 import { INK } from "./Stickman";
 
-export const GROUND_Y = 1150;
+export const GROUND_Y = 1420;
 
 /** Paper backdrop, accent blob and ground line. */
 export const Background: React.FC<{ beats: Beat[] }> = ({ beats }) => {
@@ -30,10 +30,10 @@ export const Background: React.FC<{ beats: Beat[] }> = ({ beats }) => {
       <div
         style={{
           position: "absolute",
-          left: x - 380,
-          top: 360,
-          width: 760,
-          height: 760,
+          left: x - 440,
+          top: 420,
+          width: 880,
+          height: 880,
           borderRadius: "50%",
           backgroundColor: color,
           border: `6px solid ${INK}`,
