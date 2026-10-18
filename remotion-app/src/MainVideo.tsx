@@ -9,6 +9,7 @@ import {
   useVideoConfig,
 } from "remotion";
 import { loadFont } from "@remotion/google-fonts/Montserrat";
+import { loadFont as loadMarker } from "@remotion/google-fonts/PermanentMarker";
 import { Background, GROUND_Y } from "./components/Background";
 import { Camera } from "./components/Camera";
 import { Captions } from "./components/Captions";
@@ -21,10 +22,11 @@ import { Puppet, PUPPET_VIEWBOX } from "./puppet/Puppet";
 import { ActionName } from "./puppet/types";
 import { Beat, beatAt, planBeats, Timeline, Word } from "./lib/planBeats";
 
-const { fontFamily } = loadFont("normal", { weights: ["900"], subsets: ["latin"] });
+loadFont("normal", { weights: ["900"], subsets: ["latin"] });
+const { fontFamily } = loadMarker();
 
 const CAST_MEMBER = CAST.boss;
-const CHAR_H = 860;
+const CHAR_H = 1120;
 const CHAR_W = (CHAR_H * PUPPET_VIEWBOX.w) / PUPPET_VIEWBOX.h;
 const CHAR_CX = CHAR_W / 2;
 const CHAR_FEET = (-PUPPET_VIEWBOX.y / PUPPET_VIEWBOX.h) * CHAR_H;
