@@ -3,6 +3,7 @@ import { execFileSync } from "node:child_process";
 import crypto from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
+import { ensureSfx, SFX } from "./sfx.mjs";
 
 const APP = process.cwd();
 const SCRIPT_PATH = path.resolve(APP, "..", "workspace", "script.txt");
@@ -10,6 +11,7 @@ const AUDIO_PATH = path.join(APP, "public", "voiceover.mp3");
 const MUSIC_PATH = path.join(APP, "public", "music.mp3");
 const OUT_PATH = path.join(APP, "src", "data", "timeline.json");
 const CACHE_DIR = path.join(APP, ".cache");
+const SFX_DIR = path.join(APP, "public", "sfx");
 const WORDS_PER_SEC = 2.6;
 const FPS = 30;
 const RATE = 12000;
@@ -199,9 +201,19 @@ const main = () => {
     }
   }
 
+  let hasSfx = false;
+  try {
+    const made = ensureSfx(SFX_DIR);
+    if (made) log(`Generated ${made} sound effects.`);
+    hasSfx = Object.keys(SFX).every((n) => fs.existsSync(path.join(SFX_DIR, `${n}.wav`)));
+  } catch (e) {
+    console.warn("[prepare] WARNING: sfx generation failed:", e.message);
+  }
+
   const timeline = {
     hasVoiceover,
     hasMusic: fs.existsSync(MUSIC_PATH),
+    hasSfx,
     timing,
     durationInSeconds: Math.max(duration, sentences.at(-1)?.end ?? 1),
     sentences,

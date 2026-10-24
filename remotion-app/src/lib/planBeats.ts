@@ -23,6 +23,7 @@ export type Sentence = {
 export type Timeline = {
   hasVoiceover: boolean;
   hasMusic?: boolean;
+  hasSfx?: boolean;
   timing: string;
   durationInSeconds: number;
   sentences: Sentence[];
