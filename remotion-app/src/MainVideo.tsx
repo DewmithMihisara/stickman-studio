@@ -14,6 +14,8 @@ import { Background, GROUND_Y } from "./components/Background";
 import { Camera } from "./components/Camera";
 import { Captions } from "./components/Captions";
 import { PopProp } from "./components/CartoonProps";
+import { SfxTrack } from "./components/SfxTrack";
+import { planSfx } from "./lib/planSfx";
 import { Pose } from "./components/Stickman";
 import { mouthAt } from "./lib/lipSync";
 import { CAST } from "./puppet/cast";
@@ -125,6 +127,7 @@ export const MainVideo: React.FC<{ timeline: Timeline }> = ({ timeline }) => {
     () => planBeats(timeline, fps, durationInFrames),
     [timeline, fps, durationInFrames],
   );
+  const cues = useMemo(() => planSfx(beats), [beats]);
   const words = useMemo(() => timeline.sentences.flatMap((s) => s.words), [timeline]);
 
   return (
@@ -149,6 +152,7 @@ export const MainVideo: React.FC<{ timeline: Timeline }> = ({ timeline }) => {
         })}
       </Camera>
       <Captions words={words} fontFamily={fontFamily} />
+      {timeline.hasSfx ? <SfxTrack cues={cues} /> : null}
       {timeline.hasVoiceover ? <Audio src={staticFile("voiceover.mp3")} /> : null}
       {timeline.hasMusic ? (
         <Audio
