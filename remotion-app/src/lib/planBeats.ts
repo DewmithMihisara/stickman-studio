@@ -32,6 +32,8 @@ export type Timeline = {
 
 export type Beat = {
   index: number;
+  sentence: number;
+  tags: string[];
   text: string;
   startFrame: number;
   endFrame: number;
@@ -123,7 +125,9 @@ const chunkSentence = (s: Sentence): { words: Word[]; tags: string[] }[] => {
 };
 
 export const planBeats = (timeline: Timeline, fps: number, totalFrames: number): Beat[] => {
-  const chunks = timeline.sentences.flatMap(chunkSentence).filter((c) => c.words.length);
+  const chunks = timeline.sentences
+    .flatMap((s, si) => chunkSentence(s).map((c) => ({ ...c, sentence: si })))
+    .filter((c) => c.words.length);
   const beats: Beat[] = [];
   chunks.forEach((chunk, i) => {
     const text = chunk.words.map((w) => w.text).join(" ");
@@ -197,6 +201,8 @@ export const planBeats = (timeline: Timeline, fps: number, totalFrames: number):
     const startSec = i === 0 ? 0 : chunk.words[0].start;
     beats.push({
       index: i,
+      sentence: chunk.sentence,
+      tags,
       text,
       startFrame: Math.max(0, Math.round(startSec * fps)),
       endFrame: totalFrames,
