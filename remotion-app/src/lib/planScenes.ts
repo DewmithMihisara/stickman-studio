@@ -2,7 +2,7 @@ import { Beat } from "./planBeats";
 import { Theme, THEME_CYCLE, THEMES } from "./themes";
 
 export type TransitionKind = "wipe" | "iris";
-export type Scene = { startFrame: number; theme: Theme; transition: TransitionKind; x: number };
+export type Scene = { startFrame: number; theme: Theme; cut: TransitionKind; x: number };
 
 const MIN_GAP_SEC = 6;
 
@@ -18,7 +18,7 @@ export const planScenes = (beats: Beat[], fps: number): Scene[] => {
     const n = scenes.length;
     const theme = themeTag ? THEMES[themeTag.replace(/^scene:/, "")] : THEMES[THEME_CYCLE[n % THEME_CYCLE.length]];
     if (last && last.theme.id === theme.id && !forced) return;
-    scenes.push({ startFrame: b.startFrame, theme, transition: n % 2 ? "iris" : "wipe", x: b.x });
+    scenes.push({ startFrame: b.startFrame, theme, cut: n % 2 ? "iris" : "wipe", x: b.x });
   });
   return scenes;
 };
