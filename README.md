@@ -84,6 +84,13 @@ Put tags at the start of a sentence to override what the planner picks:
 - **Pop props:** `coin`, `moneyStack`, `clock`, `chartUp`, `chartDown`, `lightning`, `heart`, `check`, `cross`, `exclaim`, `question`, `trophy`, `fire`, `bomb`
 - **Accessories:** `topHat`, `cap`, `glasses`, `sunglasses`, `tie`, `crown`
 - **Effects:** `sweat`, `steam`, `lightbulb`, `question`
+- **Scenes:** `scene` starts a new scene. `paper`, `sky`, `mint`, `peach` or `dark` also picks its background.
+
+Without tags, the scene changes at a sentence break at most every 6 seconds, using a wipe or an iris transition.
+
+## Sound effects
+
+`prepare` synthesizes `pop`, `whoosh`, `ding`, `boom`, `buzz` and `tick` into `remotion-app/public/sfx/` when they are missing. To use your own sounds, replace those `.wav` files and keep the names.
 
 ## Environment
 
