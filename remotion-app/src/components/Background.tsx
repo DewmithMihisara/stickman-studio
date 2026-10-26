@@ -1,12 +1,13 @@
 import React from "react";
 import { AbsoluteFill, interpolateColors, spring, useCurrentFrame, useVideoConfig } from "remotion";
 import { Beat, beatAt } from "../lib/planBeats";
+import { Theme } from "../lib/themes";
 import { INK } from "./Stickman";
 
 export const GROUND_Y = 1420;
 
 /** Paper backdrop, accent blob and ground line. */
-export const Background: React.FC<{ beats: Beat[] }> = ({ beats }) => {
+export const Background: React.FC<{ beats: Beat[]; theme: Theme }> = ({ beats, theme }) => {
   const frame = useCurrentFrame();
   const { fps } = useVideoConfig();
   const i = beatAt(beats, frame);
@@ -20,11 +21,11 @@ export const Background: React.FC<{ beats: Beat[] }> = ({ beats }) => {
   const running = beat.pose === "running";
 
   return (
-    <AbsoluteFill style={{ backgroundColor: "#f7f3e8" }}>
+    <AbsoluteFill style={{ backgroundColor: theme.bg }}>
       <AbsoluteFill
         style={{
-          backgroundImage: "radial-gradient(rgba(17,17,17,0.07) 3px, transparent 3px)",
-          backgroundSize: "36px 36px",
+          backgroundImage: theme.pattern,
+          backgroundSize: theme.pattern.includes("linear") ? "90px 90px" : "36px 36px",
         }}
       />
       <div
@@ -55,7 +56,7 @@ export const Background: React.FC<{ beats: Beat[] }> = ({ beats }) => {
                   width: len,
                   height: 10,
                   borderRadius: 5,
-                  backgroundColor: INK,
+                  backgroundColor: theme.ground,
                   opacity: 0.35,
                 }}
               />
@@ -70,7 +71,7 @@ export const Background: React.FC<{ beats: Beat[] }> = ({ beats }) => {
           top: GROUND_Y,
           height: 8,
           borderRadius: 4,
-          backgroundColor: INK,
+          backgroundColor: theme.ground,
         }}
       />
     </AbsoluteFill>
