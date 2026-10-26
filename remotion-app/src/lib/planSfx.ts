@@ -7,11 +7,12 @@ export type Cue = { frame: number; name: SfxName; volume: number };
 const GOOD: PopKind[] = ["check", "trophy", "chartUp", "heart"];
 const BAD: PopKind[] = ["cross", "chartDown"];
 
-export const planSfx = (beats: Beat[]): Cue[] => {
+export const planSfx = (beats: Beat[], sceneStarts: number[] = []): Cue[] => {
   const cues: Cue[] = [];
   beats.forEach((b, i) => {
     const prev = beats[i - 1];
-    if (prev && (prev.x !== b.x || b.pose === "running")) cues.push({ frame: b.startFrame - 4, name: "whoosh", volume: 0.35 });
+    if (sceneStarts.includes(b.startFrame)) cues.push({ frame: b.startFrame - 8, name: "whoosh", volume: 0.55 });
+    else if (prev && (prev.x !== b.x || b.pose === "running")) cues.push({ frame: b.startFrame - 4, name: "whoosh", volume: 0.35 });
     else if (prev) cues.push({ frame: b.startFrame, name: "tick", volume: 0.25 });
     if (b.shake) cues.push({ frame: b.startFrame, name: "boom", volume: 0.45 });
     b.pops.forEach((p, k) => {
