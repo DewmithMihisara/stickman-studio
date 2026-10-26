@@ -15,6 +15,8 @@ import { Camera } from "./components/Camera";
 import { Captions } from "./components/Captions";
 import { PopProp } from "./components/CartoonProps";
 import { SfxTrack } from "./components/SfxTrack";
+import { Transition } from "./components/Transition";
+import { planScenes, sceneAt } from "./lib/planScenes";
 import { planSfx } from "./lib/planSfx";
 import { Pose } from "./components/Stickman";
 import { mouthAt } from "./lib/lipSync";
@@ -127,13 +129,19 @@ export const MainVideo: React.FC<{ timeline: Timeline }> = ({ timeline }) => {
     () => planBeats(timeline, fps, durationInFrames),
     [timeline, fps, durationInFrames],
   );
-  const cues = useMemo(() => planSfx(beats), [beats]);
+  const frame = useCurrentFrame();
+  const scenes = useMemo(() => planScenes(beats, fps), [beats, fps]);
+  const theme = scenes[sceneAt(scenes, frame)].theme;
+  const cues = useMemo(
+    () => planSfx(beats, scenes.slice(1).map((s) => s.startFrame)),
+    [beats, scenes],
+  );
   const words = useMemo(() => timeline.sentences.flatMap((s) => s.words), [timeline]);
 
   return (
-    <AbsoluteFill style={{ backgroundColor: "#f7f3e8" }}>
+    <AbsoluteFill style={{ backgroundColor: theme.bg }}>
       <Camera beats={beats}>
-        <Background beats={beats} />
+        <Background beats={beats} theme={theme} />
         <Character beats={beats} timeline={timeline} words={words} />
         {beats.map((beat) => {
           const slots = popSlots(beat);
@@ -151,7 +159,8 @@ export const MainVideo: React.FC<{ timeline: Timeline }> = ({ timeline }) => {
           );
         })}
       </Camera>
-      <Captions words={words} fontFamily={fontFamily} />
+      <Captions words={words} fontFamily={fontFamily} highlight={theme.highlight} />
+      <Transition scenes={scenes} />
       {timeline.hasSfx ? <SfxTrack cues={cues} /> : null}
       {timeline.hasVoiceover ? <Audio src={staticFile("voiceover.mp3")} /> : null}
       {timeline.hasMusic ? (
