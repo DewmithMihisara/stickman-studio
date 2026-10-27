@@ -45,7 +45,7 @@ const ACTION_FOR: Record<Pose, ActionName> = {
 
 const actionFor = (beat: Beat | undefined, speaking: boolean): ActionName | undefined => {
   if (!beat) return undefined;
-  const a = ACTION_FOR[beat.pose];
+  const a = beat.action ?? ACTION_FOR[beat.pose];
   return a === "talk" && !speaking ? "idle" : a;
 };
 
