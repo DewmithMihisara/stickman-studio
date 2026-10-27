@@ -3,14 +3,13 @@ import {
   Accessory,
   Effect,
   EFFECTS,
-  Expression,
-  EXPRESSIONS,
   HELD_PROPS,
   HeldProp,
   Pose,
   POSES,
 } from "../components/Stickman";
 import { POP_KINDS, PopKind } from "../components/CartoonProps";
+import { ActionName, ACTIONS, Expression, EXPRESSIONS } from "../puppet/types";
 
 export type Word = { text: string; start: number; end: number };
 export type Sentence = {
@@ -28,7 +27,19 @@ export type Timeline = {
   durationInSeconds: number;
   sentences: Sentence[];
   mouth?: string;
+  ai?: AiPlan | null;
 };
+
+export type AiLine = {
+  action: ActionName | null;
+  expression: Expression | null;
+  held: HeldProp | null;
+  pops: PopKind[];
+  metaphor: string;
+  image?: string;
+};
+export type AiScene = { start: number; setting: string; image?: string };
+export type AiPlan = { model: string; scenes: AiScene[]; lines: AiLine[] };
 
 export type Beat = {
   index: number;
@@ -38,7 +49,10 @@ export type Beat = {
   startFrame: number;
   endFrame: number;
   pose: Pose;
+  action?: ActionName;
   expression: Expression;
+  metaphor?: string;
+  metaphorImage?: string;
   facing: "left" | "right";
   heldProp?: HeldProp;
   signText?: string;
@@ -136,6 +150,7 @@ export const planBeats = (timeline: Timeline, fps: number, totalFrames: number):
 
     let pose: Pose | undefined = POSES.find((p) => tags.includes(p.toLowerCase()));
     let expression: Expression | undefined = EXPRESSIONS.find((e) => tags.includes(e));
+    let action: ActionName | undefined = ACTIONS.find((a) => tags.includes(a.toLowerCase()));
     let held: HeldProp | undefined;
     let signText: string | undefined;
     let shake = tags.includes("shake");
@@ -157,6 +172,17 @@ export const planBeats = (timeline: Timeline, fps: number, totalFrames: number):
       if (ef) effects.add(ef);
       const ac = ACCESSORIES.find((a) => a.toLowerCase() === v);
       if (ac) accessories.add(ac);
+    }
+
+    const line = timeline.ai?.lines[chunk.sentence];
+    const firstChunk = i === 0 || chunks[i - 1].sentence !== chunk.sentence;
+    if (line) {
+      if (firstChunk) {
+        action ??= line.action ?? undefined;
+        held ??= line.held ?? undefined;
+        line.pops.forEach((p) => pops.add(p));
+      }
+      expression ??= line.expression ?? undefined;
     }
 
     for (const r of RULES) {
@@ -193,10 +219,12 @@ export const planBeats = (timeline: Timeline, fps: number, totalFrames: number):
 
     // Character sits on the left when pointing/props, to leave room for the pops.
     const popsArr = [...pops].slice(0, 3);
-    const side = pose === "pointing" || popsArr.length > 0 ? (i % 2 === 0 ? -1 : 1) : 0;
+    const pointing = pose === "pointing" || action === "point" || action === "present";
+    const metaphor = firstChunk && line?.metaphor ? line.metaphor : undefined;
+    const side = pointing || popsArr.length > 0 || metaphor ? (i % 2 === 0 ? -1 : 1) : 0;
     const x = 540 + side * 150;
     const facing: "left" | "right" =
-      pose === "running" ? "right" : side > 0 ? "left" : side < 0 ? "right" : i % 2 ? "left" : "right";
+      pose === "running" || action === "run" || action === "walk" ? "right" : side > 0 ? "left" : side < 0 ? "right" : i % 2 ? "left" : "right";
 
     const startSec = i === 0 ? 0 : chunk.words[0].start;
     beats.push({
@@ -207,6 +235,9 @@ export const planBeats = (timeline: Timeline, fps: number, totalFrames: number):
       startFrame: Math.max(0, Math.round(startSec * fps)),
       endFrame: totalFrames,
       pose,
+      action,
+      metaphor,
+      metaphorImage: metaphor ? line?.image : undefined,
       expression,
       facing,
       heldProp: held,
