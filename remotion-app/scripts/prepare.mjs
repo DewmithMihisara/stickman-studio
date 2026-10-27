@@ -3,6 +3,7 @@ import { execFileSync } from "node:child_process";
 import crypto from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
+import { direct } from "./ai/director.mjs";
 import { ensureSfx, SFX } from "./sfx.mjs";
 
 const APP = process.cwd();
@@ -141,7 +142,7 @@ const mouthEnvelope = () => {
     .join("");
 };
 
-const main = () => {
+const main = async () => {
   const scriptText = readScript();
   const parsed = parseScript(scriptText);
   const sentences = parsed.map((s) => ({
@@ -210,6 +211,15 @@ const main = () => {
     console.warn("[prepare] WARNING: sfx generation failed:", e.message);
   }
 
+  let ai = null;
+  if (process.env.AI !== "0") {
+    try {
+      ai = await direct(sentences.map((s) => s.text), CACHE_DIR, log);
+    } catch (e) {
+      console.warn("[prepare] WARNING: AI direction failed:", e.message);
+    }
+  }
+
   const timeline = {
     hasVoiceover,
     hasMusic: fs.existsSync(MUSIC_PATH),
@@ -218,6 +228,7 @@ const main = () => {
     durationInSeconds: Math.max(duration, sentences.at(-1)?.end ?? 1),
     sentences,
     mouth,
+    ai,
   };
   fs.mkdirSync(path.dirname(OUT_PATH), { recursive: true });
   fs.writeFileSync(OUT_PATH, JSON.stringify(timeline, null, 1));
@@ -227,4 +238,4 @@ const main = () => {
   );
 };
 
-main();
+await main();

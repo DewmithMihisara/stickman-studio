@@ -2,38 +2,9 @@ import React from "react";
 import { spring, useCurrentFrame, useVideoConfig } from "remotion";
 import { INK } from "./Stickman";
 
-export type PopKind =
-  | "coin"
-  | "moneyStack"
-  | "clock"
-  | "chartUp"
-  | "chartDown"
-  | "lightning"
-  | "heart"
-  | "check"
-  | "cross"
-  | "exclaim"
-  | "question"
-  | "trophy"
-  | "fire"
-  | "bomb";
-
-export const POP_KINDS: PopKind[] = [
-  "coin",
-  "moneyStack",
-  "clock",
-  "chartUp",
-  "chartDown",
-  "lightning",
-  "heart",
-  "check",
-  "cross",
-  "exclaim",
-  "question",
-  "trophy",
-  "fire",
-  "bomb",
-];
+export { POP_KINDS } from "../lib/vocab";
+export type { PopKind } from "../lib/vocab";
+import { PopKind } from "../lib/vocab";
 
 const ink = {
   stroke: INK,
