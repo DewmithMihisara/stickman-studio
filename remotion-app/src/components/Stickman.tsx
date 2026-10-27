@@ -4,17 +4,12 @@ import { useCurrentFrame } from "remotion";
 export const INK = "#111111";
 const SW = 5;
 
+export { ACCESSORIES, EFFECTS, HELD_PROPS } from "../lib/vocab";
+export type { Accessory, Effect, HeldProp } from "../lib/vocab";
+import { Accessory, Effect, HeldProp } from "../lib/vocab";
+
 export type Expression = "neutral" | "smug" | "shocked" | "thinking" | "angry";
 export type Pose = "idle" | "pointing" | "shrugging" | "running" | "armsUp";
-export type HeldProp = "phone" | "coffee" | "money" | "briefcase" | "sign";
-export type Accessory =
-  | "topHat"
-  | "cap"
-  | "glasses"
-  | "sunglasses"
-  | "tie"
-  | "crown";
-export type Effect = "sweat" | "steam" | "lightbulb" | "question";
 
 export const EXPRESSIONS: Expression[] = [
   "neutral",
@@ -30,22 +25,6 @@ export const POSES: Pose[] = [
   "running",
   "armsUp",
 ];
-export const HELD_PROPS: HeldProp[] = [
-  "phone",
-  "coffee",
-  "money",
-  "briefcase",
-  "sign",
-];
-export const ACCESSORIES: Accessory[] = [
-  "topHat",
-  "cap",
-  "glasses",
-  "sunglasses",
-  "tie",
-  "crown",
-];
-export const EFFECTS: Effect[] = ["sweat", "steam", "lightbulb", "question"];
 
 export type StickmanProps = {
   expression?: Expression;
