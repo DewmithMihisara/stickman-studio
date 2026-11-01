@@ -17,3 +17,4 @@ remotion-app/.agents/
 remotion-app/.claude/
 remotion-app/skills-lock.json
 remotion-app/public/sfx/
+remotion-app/public/ai/
