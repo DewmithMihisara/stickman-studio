@@ -3,6 +3,7 @@ import { execFileSync } from "node:child_process";
 import crypto from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
+import { makeAssets } from "./ai/assets.mjs";
 import { direct } from "./ai/director.mjs";
 import { ensureSfx, SFX } from "./sfx.mjs";
 
@@ -13,6 +14,9 @@ const MUSIC_PATH = path.join(APP, "public", "music.mp3");
 const OUT_PATH = path.join(APP, "src", "data", "timeline.json");
 const CACHE_DIR = path.join(APP, ".cache");
 const SFX_DIR = path.join(APP, "public", "sfx");
+const AI_PUBLIC = path.join(APP, "public", "ai");
+const ASSET_DIR = path.resolve(APP, "..", "workspace", "assets");
+const PYTHON = process.env.PYTHON || (process.platform === "win32" ? "python" : "python3");
 const WORDS_PER_SEC = 2.6;
 const FPS = 30;
 const RATE = 12000;
@@ -99,9 +103,8 @@ const align = (sentences, scriptText) => {
     JSON.stringify(sentences.flatMap((s) => s.words.map((w) => w.text))),
   );
   log("Aligning voiceover with faster-whisper (word_timestamps=True)...");
-  const python = process.env.PYTHON || (process.platform === "win32" ? "python" : "python3");
   const out = execFileSync(
-    python,
+    PYTHON,
     [path.join(APP, "scripts", "align.py"), AUDIO_PATH, wordsPath],
     { encoding: "utf8", stdio: ["ignore", "pipe", "inherit"], maxBuffer: 64 * 1024 * 1024 },
   );
@@ -215,6 +218,9 @@ const main = async () => {
   if (process.env.AI !== "0") {
     try {
       ai = await direct(sentences.map((s) => s.text), CACHE_DIR, log);
+      if (ai && process.env.AI_IMAGES !== "0") {
+        ai = await makeAssets(ai, { cacheDir: ASSET_DIR, publicDir: AI_PUBLIC, python: PYTHON, log });
+      }
     } catch (e) {
       console.warn("[prepare] WARNING: AI direction failed:", e.message);
     }
