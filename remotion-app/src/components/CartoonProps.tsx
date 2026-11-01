@@ -1,5 +1,5 @@
 import React from "react";
-import { spring, useCurrentFrame, useVideoConfig } from "remotion";
+import { Img, spring, staticFile, useCurrentFrame, useVideoConfig } from "remotion";
 import { INK } from "./Stickman";
 
 export { POP_KINDS } from "../lib/vocab";
@@ -231,5 +231,36 @@ export const PopProp: React.FC<PopPropProps> = ({
     >
       <Art kind={kind} frame={frame} />
     </svg>
+  );
+};
+
+/** Generated sticker image with the same pop-in motion. */
+export const ImagePop: React.FC<Omit<PopPropProps, "kind"> & { src: string }> = ({
+  src,
+  x,
+  y,
+  size = 420,
+  delay = 0,
+  rotate = 0,
+}) => {
+  const frame = useCurrentFrame();
+  const { fps } = useVideoConfig();
+  const pop = spring({ frame: frame - delay, fps, config: { damping: 9, stiffness: 200, mass: 0.8 } });
+  const wiggle = Math.sin((frame + delay * 7) / 8) * 3;
+  const float = Math.sin((frame + delay * 5) / 11) * 12;
+  return (
+    <Img
+      src={staticFile(src)}
+      style={{
+        position: "absolute",
+        left: x - size / 2,
+        top: y - size / 2 + float,
+        width: size,
+        height: size,
+        objectFit: "contain",
+        filter: "drop-shadow(0 10px 0 rgba(17,17,17,0.18))",
+        transform: `scale(${pop}) rotate(${rotate + wiggle + (1 - pop) * -30}deg)`,
+      }}
+    />
   );
 };
