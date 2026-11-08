@@ -11,6 +11,20 @@ const run = (cmd, args) =>
         });
     });
 
+const OLLAMA_URL = process.env.OLLAMA_URL || 'http://127.0.0.1:11434';
+const OLLAMA_MODEL = process.env.OLLAMA_MODEL || 'qwen2.5:7b';
+const COMFY_URL = process.env.COMFY_URL || 'http://127.0.0.1:8188';
+const COMFY_DIR = process.env.COMFY_DIR || 'D:/ai/ComfyUI_windows_portable';
+
+const getJson = async (url) => {
+    try {
+        const r = await fetch(url, { signal: AbortSignal.timeout(2000) });
+        return r.ok ? await r.json() : null;
+    } catch {
+        return null;
+    }
+};
+
 const firstLine = (s) => s.split(/\r?\n/)[0].slice(0, 80);
 
 const checks = [
@@ -43,6 +57,25 @@ const checks = [
         },
     },
     {
+        name: 'Ollama',
+        optional: true,
+        test: async () => {
+            const tags = await getJson(`${OLLAMA_URL}/api/tags`);
+            if (!tags) return { ok: false, detail: 'not running, AI director off' };
+            const has = tags.models.some((m) => m.name.split(':latest')[0] === OLLAMA_MODEL);
+            return { ok: has, detail: has ? OLLAMA_MODEL : `ollama pull ${OLLAMA_MODEL}` };
+        },
+    },
+    {
+        name: 'ComfyUI',
+        optional: true,
+        test: async () => {
+            if (await getJson(`${COMFY_URL}/system_stats`)) return { ok: true, detail: 'running' };
+            const installed = fs.existsSync(`${COMFY_DIR}/python_embeded/python.exe`);
+            return { ok: installed, detail: installed ? 'installed, starts on demand' : 'not installed, AI images off' };
+        },
+    },
+    {
         name: 'faster-whisper',
         test: async () => {
             const r = await run(PYTHON, ['-c', 'import faster_whisper as f; print(f.__version__)']);
@@ -57,9 +90,9 @@ let cachedAt = 0;
 const getHealth = async (force = false) => {
     if (!force && cache && Date.now() - cachedAt < 60000) return cache;
     const results = await Promise.all(
-        checks.map(async (c) => ({ name: c.name, ...(await c.test()) })),
+        checks.map(async (c) => ({ name: c.name, optional: !!c.optional, ...(await c.test()) })),
     );
-    cache = { ok: results.every((r) => r.ok), checks: results };
+    cache = { ok: results.every((r) => r.ok || r.optional), checks: results };
     cachedAt = Date.now();
     return cache;
 };
