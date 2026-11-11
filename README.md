@@ -92,6 +92,16 @@ Without tags, the scene changes at a sentence break at most every 6 seconds, usi
 
 `prepare` synthesizes `pop`, `whoosh`, `ding`, `boom`, `buzz` and `tick` into `remotion-app/public/sfx/` when they are missing. To use your own sounds, replace those `.wav` files and keep the names.
 
+## AI pipeline (optional)
+
+Everything runs locally. If a service is missing, that step is skipped and the rule-based director is used.
+
+1. **Director:** install [Ollama](https://ollama.com) and run `ollama pull qwen2.5:7b`. It picks an action, expression, props and a metaphor for each line, and splits the video into 3–5 scenes.
+2. **Images:** extract the ComfyUI portable build to `D:/ai/ComfyUI_windows_portable` and put `DreamShaperXL_Lightning-SFW.safetensors` in `ComfyUI/models/checkpoints`. `prepare` starts ComfyUI when it is needed and draws one background per scene and one sticker per metaphor.
+3. **Cache:** generated images are saved in `workspace/assets/` by prompt, so they are reused across videos. `workspace/assets/index.json` lists them.
+
+The director's plan is cached in `remotion-app/.cache/`. Script tags still override what the director picks.
+
 ## Environment
 
 | Variable | Default | Purpose |
@@ -100,3 +110,8 @@ Without tags, the scene changes at a sentence break at most every 6 seconds, usi
 | `WHISPER_DEVICE` | `cpu` | Set to `cuda` if cuBLAS/cuDNN are installed |
 | `PYTHON` | `python` | Python executable |
 | `REMOTION_SKIP_PREPARE` | unset | Set to `1` to skip timeline generation |
+| `AI` | unset | Set to `0` to turn off the AI director and images |
+| `AI_IMAGES` | unset | Set to `0` to keep the AI director but skip images |
+| `OLLAMA_URL` / `OLLAMA_MODEL` | `http://127.0.0.1:11434` / `qwen2.5:7b` | Director model |
+| `COMFY_URL` / `COMFY_DIR` | `http://127.0.0.1:8188` / `D:/ai/ComfyUI_windows_portable` | Image server |
+| `COMFY_CHECKPOINT` | `DreamShaperXL_Lightning-SFW.safetensors` | Image model |
