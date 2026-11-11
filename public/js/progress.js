@@ -4,6 +4,8 @@ const panel = document.getElementById('jobPanel');
 const STEPS = [
   ['preparing', 'Prepare'],
   ['aligning', 'Align'],
+  ['directing', 'Direct'],
+  ['images', 'Images'],
   ['bundling', 'Bundle'],
   ['rendering', 'Render'],
   ['encoding', 'Encode'],
@@ -34,6 +36,8 @@ const stageText = (job) => {
   return {
     preparing: 'Preparing script and audio',
     aligning: 'Syncing words to the voiceover',
+    directing: 'AI is directing the scenes',
+    images: job.images ? `Drawing image ${job.images.done} / ${job.images.total}` : 'Drawing scene images',
     bundling: 'Bundling the animation',
     encoding: 'Encoding MP4',
   }[job.stage] || job.stage;
