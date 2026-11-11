@@ -154,7 +154,7 @@ export const MainVideo: React.FC<{ timeline: Timeline }> = ({ timeline }) => {
               layout="none"
             >
               {beat.metaphorImage ? (
-                <ImagePop src={beat.metaphorImage} x={beat.x > 540 ? 300 : 780} y={640} size={460} delay={3} rotate={beat.x > 540 ? -6 : 6} />
+                <ImagePop src={beat.metaphorImage} x={beat.x > 540 ? 280 : 800} y={520} size={400} delay={3} rotate={beat.x > 540 ? -6 : 6} />
               ) : null}
               {beat.pops.slice(0, beat.metaphorImage ? 2 : 3).map((kind, k) => (
                 <PopProp key={kind} kind={kind} {...slots[beat.metaphorImage ? k + 1 : k]} delay={2 + k * 4} />
