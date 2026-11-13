@@ -24,6 +24,18 @@ const Photo: React.FC<{ src: string; age: number; x: number }> = ({ src, age, x 
         background: "radial-gradient(closest-side, rgba(255,255,255,0.55), rgba(255,255,255,0))",
       }}
     />
+    <AbsoluteFill style={{ backgroundColor: "rgba(255,255,255,0.12)" }} />
+    <div
+      style={{
+        position: "absolute",
+        left: x - 230,
+        top: GROUND_Y - 34,
+        width: 460,
+        height: 68,
+        borderRadius: "50%",
+        background: "radial-gradient(closest-side, rgba(17,17,17,0.45), rgba(17,17,17,0))",
+      }}
+    />
   </AbsoluteFill>
 );
 
