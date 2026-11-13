@@ -109,7 +109,7 @@ const IDLE_POSES: Pose[] = ["idle", "pointing", "idle", "shrugging"];
 
 const MAX_BEAT_SEC = 3.0;
 // actions where the right hand is near the face or body
-const HANDS_BUSY: ActionName[] = ["think", "facepalm", "crossArms", "handsOnHips", "panic", "shrug", "celebrate"];
+const HANDS_BUSY: ActionName[] = ["think", "facepalm", "crossArms", "handsOnHips", "panic", "shrug", "celebrate", "fistShake"];
 
 // Split long sentences so the visuals change every ~1.5-3s.
 const chunkSentence = (s: Sentence): { words: Word[]; tags: string[] }[] => {
