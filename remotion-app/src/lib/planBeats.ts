@@ -108,6 +108,8 @@ const ZOOMS = [1.0, 1.14, 1.05, 1.22, 1.08];
 const IDLE_POSES: Pose[] = ["idle", "pointing", "idle", "shrugging"];
 
 const MAX_BEAT_SEC = 3.0;
+// actions where the right hand is near the face or body
+const HANDS_BUSY: ActionName[] = ["think", "facepalm", "crossArms", "handsOnHips", "panic", "shrug", "celebrate", "fistShake"];
 
 // Split long sentences so the visuals change every ~1.5-3s.
 const chunkSentence = (s: Sentence): { words: Word[]; tags: string[] }[] => {
@@ -209,6 +211,10 @@ export const planBeats = (timeline: Timeline, fps: number, totalFrames: number):
       if (pose === undefined) pose = "shrugging";
     }
     if (expression === "angry") shake = true;
+
+    if (held && action && HANDS_BUSY.includes(action) && !tags.some((t) => t.startsWith("sign") || t.startsWith("prop"))) {
+      held = undefined;
+    }
 
     const prev = beats[beats.length - 1];
     if (!pose) {

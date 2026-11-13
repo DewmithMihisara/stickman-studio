@@ -1,9 +1,10 @@
 """Removes the white background around an outlined sticker: cutout.py in.png out.png"""
 import sys
 
-from PIL import Image, ImageDraw, ImageFilter
+from PIL import Image, ImageChops, ImageDraw, ImageFilter
 
-THRESH = 232
+MIN_V = 150
+MAX_S = 40
 SIZE = 512
 
 
@@ -11,9 +12,11 @@ def cutout(src: str, dst: str) -> None:
     img = Image.open(src).convert("RGB")
     img.thumbnail((SIZE, SIZE), Image.LANCZOS)
     w, h = img.size
-    # 255 where near-white, 0 elsewhere
-    gray = img.convert("L").point(lambda v: 255 if v >= THRESH else 0)
-    mask = gray.copy()
+    # 255 where bright and grey (paper, gradient or sticker rim), 0 elsewhere
+    _, s, v = img.convert("HSV").split()
+    bright = v.point(lambda x: 255 if x >= MIN_V else 0)
+    grey = s.point(lambda x: 255 if x <= MAX_S else 0)
+    mask = ImageChops.multiply(bright, grey)
     seeds = [(x, 0) for x in range(0, w, 8)] + [(x, h - 1) for x in range(0, w, 8)]
     seeds += [(0, y) for y in range(0, h, 8)] + [(w - 1, y) for y in range(0, h, 8)]
     for s in seeds:
@@ -32,6 +35,8 @@ def cutout(src: str, dst: str) -> None:
     pad.paste(out, (8, 8))
     pad.save(dst)
     kept = sum(alpha.histogram()[129:]) / (w * h)
+    if box[2] - box[0] >= w * 0.97 and box[3] - box[1] >= h * 0.97:
+        kept = 1.0  # object fills the frame, not a sticker
     print(f"{kept:.3f}")
 
 

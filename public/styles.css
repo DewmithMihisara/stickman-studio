@@ -57,6 +57,7 @@ header {
 .chip.ok::before { background: var(--ok); }
 .chip.bad { color: var(--bad); border-color: rgba(255, 93, 115, 0.4); }
 .chip.bad::before { background: var(--bad); }
+.chip.off { opacity: 0.6; }
 
 main {
   max-width: 1280px;

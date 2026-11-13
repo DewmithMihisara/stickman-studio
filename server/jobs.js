@@ -28,6 +28,16 @@ const handleLine = (job, line) => {
     if (job.log.length > LOG_LIMIT) job.log.shift();
 
     if (/\[prepare\] Aligning/.test(line)) return setProgress(job, 'aligning', 3);
+    if (/\[prepare\] (Directing|Using cached AI)/.test(line)) return setProgress(job, 'directing', 4);
+    const image = line.match(/\[prepare\] Image (\d+)\/(\d+)/);
+    if (image) {
+        job.images = { done: Number(image[1]), total: Number(image[2]) };
+        return setProgress(job, 'images', 5 + (3 * job.images.done) / job.images.total);
+    }
+    if (/AI direction failed|skipping AI images/i.test(line)) {
+        job.warnings.push('AI step was skipped, so the rule-based director was used for part of this video.');
+        return;
+    }
     if (/alignment failed/i.test(line)) {
         job.warnings.push('Voiceover alignment failed, so caption timing is estimated.');
         return;

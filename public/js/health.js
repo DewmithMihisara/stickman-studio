@@ -4,7 +4,7 @@ const box = document.getElementById('health');
 
 const render = (health) => {
   box.replaceChildren(
-    ...health.checks.map((c) => h('span', { class: `chip ${c.ok ? 'ok' : 'bad'}`, title: c.detail }, c.name)),
+    ...health.checks.map((c) => h('span', { class: `chip ${c.ok ? 'ok' : c.optional ? 'off' : 'bad'}`, title: c.detail }, c.name)),
   );
 };
 

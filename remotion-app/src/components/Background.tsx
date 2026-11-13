@@ -1,5 +1,5 @@
 import React from "react";
-import { AbsoluteFill, interpolateColors, spring, useCurrentFrame, useVideoConfig } from "remotion";
+import { AbsoluteFill, Img, interpolateColors, spring, staticFile, useCurrentFrame, useVideoConfig } from "remotion";
 import { Beat, beatAt } from "../lib/planBeats";
 import { Theme } from "../lib/themes";
 import { INK } from "./Stickman";
@@ -7,7 +7,44 @@ import { INK } from "./Stickman";
 export const GROUND_Y = 1420;
 
 /** Paper backdrop, accent blob and ground line. */
-export const Background: React.FC<{ beats: Beat[]; theme: Theme }> = ({ beats, theme }) => {
+const Photo: React.FC<{ src: string; age: number; x: number }> = ({ src, age, x }) => (
+  <AbsoluteFill>
+    <Img
+      src={staticFile(src)}
+      style={{ width: "100%", height: "100%", objectFit: "cover", transform: `scale(${1.04 + Math.min(age, 600) * 0.00015})` }}
+    />
+    <div
+      style={{
+        position: "absolute",
+        left: x - 520,
+        top: 380,
+        width: 1040,
+        height: 1180,
+        borderRadius: "50%",
+        background: "radial-gradient(closest-side, rgba(255,255,255,0.55), rgba(255,255,255,0))",
+      }}
+    />
+    <AbsoluteFill style={{ backgroundColor: "rgba(255,255,255,0.12)" }} />
+    <div
+      style={{
+        position: "absolute",
+        left: x - 230,
+        top: GROUND_Y - 34,
+        width: 460,
+        height: 68,
+        borderRadius: "50%",
+        background: "radial-gradient(closest-side, rgba(17,17,17,0.45), rgba(17,17,17,0))",
+      }}
+    />
+  </AbsoluteFill>
+);
+
+export const Background: React.FC<{ beats: Beat[]; theme: Theme; image?: string; sceneStart?: number }> = ({
+  beats,
+  theme,
+  image,
+  sceneStart = 0,
+}) => {
   const frame = useCurrentFrame();
   const { fps } = useVideoConfig();
   const i = beatAt(beats, frame);
@@ -18,7 +55,9 @@ export const Background: React.FC<{ beats: Beat[]; theme: Theme }> = ({ beats, t
   const color = interpolateColors(s, [0, 1], [prev.accent, beat.accent]);
   const x = prev.x + (beat.x - prev.x) * s;
   const blob = 1 + Math.sin(frame / 20) * 0.03;
-  const running = beat.pose === "running";
+  const running = beat.pose === "running" || beat.action === "run";
+
+  if (image) return <Photo src={image} age={frame - sceneStart} x={x} />;
 
   return (
     <AbsoluteFill style={{ backgroundColor: theme.bg }}>

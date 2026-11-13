@@ -13,7 +13,7 @@ import { loadFont as loadMarker } from "@remotion/google-fonts/PermanentMarker";
 import { Background, GROUND_Y } from "./components/Background";
 import { Camera } from "./components/Camera";
 import { Captions } from "./components/Captions";
-import { PopProp } from "./components/CartoonProps";
+import { ImagePop, PopProp } from "./components/CartoonProps";
 import { SfxTrack } from "./components/SfxTrack";
 import { Transition } from "./components/Transition";
 import { planScenes, sceneAt } from "./lib/planScenes";
@@ -130,8 +130,9 @@ export const MainVideo: React.FC<{ timeline: Timeline }> = ({ timeline }) => {
     [timeline, fps, durationInFrames],
   );
   const frame = useCurrentFrame();
-  const scenes = useMemo(() => planScenes(beats, fps), [beats, fps]);
-  const theme = scenes[sceneAt(scenes, frame)].theme;
+  const scenes = useMemo(() => planScenes(beats, fps, timeline.ai), [beats, fps, timeline.ai]);
+  const scene = scenes[sceneAt(scenes, frame)];
+  const theme = scene.theme;
   const cues = useMemo(
     () => planSfx(beats, scenes.slice(1).map((s) => s.startFrame)),
     [beats, scenes],
@@ -141,7 +142,7 @@ export const MainVideo: React.FC<{ timeline: Timeline }> = ({ timeline }) => {
   return (
     <AbsoluteFill style={{ backgroundColor: theme.bg }}>
       <Camera beats={beats}>
-        <Background beats={beats} theme={theme} />
+        <Background beats={beats} theme={theme} image={scene.image} sceneStart={scene.startFrame} />
         <Character beats={beats} timeline={timeline} words={words} />
         {beats.map((beat) => {
           const slots = popSlots(beat);
@@ -152,14 +153,17 @@ export const MainVideo: React.FC<{ timeline: Timeline }> = ({ timeline }) => {
               durationInFrames={Math.max(1, beat.endFrame - beat.startFrame)}
               layout="none"
             >
-              {beat.pops.map((kind, k) => (
-                <PopProp key={kind} kind={kind} {...slots[k]} delay={2 + k * 4} />
+              {beat.metaphorImage ? (
+                <ImagePop src={beat.metaphorImage} x={beat.x > 540 ? 280 : 800} y={520} size={400} delay={3} rotate={beat.x > 540 ? -6 : 6} />
+              ) : null}
+              {beat.pops.slice(0, beat.metaphorImage ? 2 : 3).map((kind, k) => (
+                <PopProp key={kind} kind={kind} {...slots[beat.metaphorImage ? k + 1 : k]} delay={2 + k * 4} />
               ))}
             </Sequence>
           );
         })}
       </Camera>
-      <Captions words={words} fontFamily={fontFamily} highlight={theme.highlight} />
+      <Captions words={words} fontFamily={fontFamily} highlight={scene.image ? "#fff200" : theme.highlight} />
       <Transition scenes={scenes} />
       {timeline.hasSfx ? <SfxTrack cues={cues} /> : null}
       {timeline.hasVoiceover ? <Audio src={staticFile("voiceover.mp3")} /> : null}
