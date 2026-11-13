@@ -16,7 +16,7 @@ const STYLE = {
   },
   prop: {
     prompt: (s) =>
-      `a single ${s}, cartoon sticker icon, thick black outline, flat bright colors, centered, isolated on plain white background, simple vector clipart`,
+      `a single small ${s}, cartoon sticker icon, thick black outline, flat bright colors, centered with lots of empty space around it, isolated on plain white background, simple vector clipart`,
     negative:
       "background scenery, shadow, multiple objects, people, person, face, text, letters, watermark, photo, realistic, 3d render, blurry",
     width: 1024,
