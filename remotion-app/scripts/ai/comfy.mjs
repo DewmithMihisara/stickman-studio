@@ -6,6 +6,9 @@ import path from "node:path";
 export const COMFY_URL = process.env.COMFY_URL || "http://127.0.0.1:8188";
 export const COMFY_DIR = process.env.COMFY_DIR || "D:/ai/ComfyUI_windows_portable";
 export const CHECKPOINT = process.env.COMFY_CHECKPOINT || "DreamShaperXL_Lightning-SFW.safetensors";
+export const LORA = process.env.COMFY_LORA ?? "stkstyle.safetensors";
+export const LORA_STRENGTH = Number(process.env.COMFY_LORA_STRENGTH || 0.8);
+export const TRIGGER = "stkstyle";
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
@@ -23,6 +26,8 @@ const hasCheckpoint = async () => {
   const info = await r.json();
   return info.CheckpointLoaderSimple.input.required.ckpt_name[0].includes(CHECKPOINT);
 };
+
+export const hasLora = () => !!LORA && fs.existsSync(path.join(COMFY_DIR, "ComfyUI", "models", "loras", LORA));
 
 // Starts the portable ComfyUI if it is installed but not running.
 export const ensureComfy = async (log = console.log) => {
@@ -42,15 +47,23 @@ export const ensureComfy = async (log = console.log) => {
   return hasCheckpoint();
 };
 
-const workflow = ({ prompt, negative, width, height, seed }) => ({
+const workflow = ({ prompt, negative, width, height, seed, lora }) => ({
   ckpt: { class_type: "CheckpointLoaderSimple", inputs: { ckpt_name: CHECKPOINT } },
-  pos: { class_type: "CLIPTextEncode", inputs: { text: prompt, clip: ["ckpt", 1] } },
-  neg: { class_type: "CLIPTextEncode", inputs: { text: negative, clip: ["ckpt", 1] } },
+  ...(lora
+    ? {
+        lora: {
+          class_type: "LoraLoader",
+          inputs: { model: ["ckpt", 0], clip: ["ckpt", 1], lora_name: lora, strength_model: LORA_STRENGTH, strength_clip: LORA_STRENGTH },
+        },
+      }
+    : {}),
+  pos: { class_type: "CLIPTextEncode", inputs: { text: prompt, clip: [lora ? "lora" : "ckpt", 1] } },
+  neg: { class_type: "CLIPTextEncode", inputs: { text: negative, clip: [lora ? "lora" : "ckpt", 1] } },
   latent: { class_type: "EmptyLatentImage", inputs: { width, height, batch_size: 1 } },
   sample: {
     class_type: "KSampler",
     inputs: {
-      model: ["ckpt", 0],
+      model: [lora ? "lora" : "ckpt", 0],
       positive: ["pos", 0],
       negative: ["neg", 0],
       latent_image: ["latent", 0],
