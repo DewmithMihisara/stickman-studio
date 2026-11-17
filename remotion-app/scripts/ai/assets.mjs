@@ -3,7 +3,7 @@ import { execFileSync } from "node:child_process";
 import crypto from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
-import { CHECKPOINT, ensureComfy, generate, unload } from "./comfy.mjs";
+import { CHECKPOINT, ensureComfy, generate, hasLora, LORA, LORA_STRENGTH, TRIGGER, unload } from "./comfy.mjs";
 
 const STYLE = {
   bg: {
@@ -38,10 +38,14 @@ export const makeAssets = async (ai, { cacheDir, publicDir, python, log = consol
   ];
   let comfy = null;
   let made = 0;
+  const lora = hasLora() ? LORA : "";
+  if (jobs.length) log(lora ? `Using style LoRA ${lora} at ${LORA_STRENGTH}.` : "No style LoRA found, using the base model.");
   for (const [n, job] of jobs.entries()) {
     const style = STYLE[job.kind];
-    const prompt = style.prompt(job.text.toLowerCase());
-    const key = hash(`${job.kind}\n${prompt}\n${CHECKPOINT}`);
+    const base = style.prompt(job.text.toLowerCase());
+    const prompt = lora ? `${TRIGGER}, ${base}` : base;
+    const id = `${job.kind}\n${prompt}\n${CHECKPOINT}`;
+    const key = hash(lora ? `${id}\n${lora}:${LORA_STRENGTH}` : id);
     const file = path.join(cacheDir, job.kind, `${key}.png`);
     if (!fs.existsSync(file)) {
       comfy ??= await ensureComfy(log);
@@ -51,7 +55,7 @@ export const makeAssets = async (ai, { cacheDir, publicDir, python, log = consol
       }
       log(`Image ${n + 1}/${jobs.length}: ${job.kind} "${job.text}"`);
       const seed = parseInt(key.slice(0, 8), 16);
-      const png = await generate({ prompt, negative: style.negative, width: style.width, height: style.height, seed });
+      const png = await generate({ prompt, negative: style.negative, width: style.width, height: style.height, seed, lora });
       fs.mkdirSync(path.dirname(file), { recursive: true });
       if (job.kind === "prop") {
         const raw = path.join(cacheDir, "raw", `${key}.png`);
