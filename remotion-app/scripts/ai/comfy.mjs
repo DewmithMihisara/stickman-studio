@@ -47,13 +47,13 @@ export const ensureComfy = async (log = console.log) => {
   return hasCheckpoint();
 };
 
-const workflow = ({ prompt, negative, width, height, seed, lora }) => ({
+const workflow = ({ prompt, negative, width, height, seed, lora, strength = LORA_STRENGTH }) => ({
   ckpt: { class_type: "CheckpointLoaderSimple", inputs: { ckpt_name: CHECKPOINT } },
   ...(lora
     ? {
         lora: {
           class_type: "LoraLoader",
-          inputs: { model: ["ckpt", 0], clip: ["ckpt", 1], lora_name: lora, strength_model: LORA_STRENGTH, strength_clip: LORA_STRENGTH },
+          inputs: { model: ["ckpt", 0], clip: ["ckpt", 1], lora_name: lora, strength_model: strength, strength_clip: strength },
         },
       }
     : {}),
