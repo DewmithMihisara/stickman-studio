@@ -45,5 +45,9 @@ const args = [
   "--save_model_as=safetensors",
 ];
 
-const child = spawn(PY, args, { cwd: SCRIPTS, stdio: "inherit" });
+const child = spawn(PY, args, {
+  cwd: SCRIPTS,
+  stdio: "inherit",
+  env: { ...process.env, PYTHONUTF8: "1", PYTHONIOENCODING: "utf-8", HF_HUB_DISABLE_SYMLINKS_WARNING: "1" },
+});
 child.on("close", (code) => process.exit(code ?? 1));
