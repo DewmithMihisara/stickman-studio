@@ -1,8 +1,7 @@
 import React from "react";
-import { AbsoluteFill, Img, interpolateColors, spring, staticFile, useCurrentFrame, useVideoConfig } from "remotion";
+import { AbsoluteFill, Img, spring, staticFile, useCurrentFrame, useVideoConfig } from "remotion";
 import { Beat, beatAt } from "../lib/planBeats";
-import { Theme } from "../lib/themes";
-import { INK } from "./Stickman";
+import { CELL, Theme } from "../lib/themes";
 
 export const GROUND_Y = 1420;
 
@@ -25,18 +24,22 @@ const Photo: React.FC<{ src: string; age: number; x: number }> = ({ src, age, x 
       }}
     />
     <AbsoluteFill style={{ backgroundColor: "rgba(255,255,255,0.12)" }} />
-    <div
-      style={{
-        position: "absolute",
-        left: x - 230,
-        top: GROUND_Y - 34,
-        width: 460,
-        height: 68,
-        borderRadius: "50%",
-        background: "radial-gradient(closest-side, rgba(17,17,17,0.45), rgba(17,17,17,0))",
-      }}
-    />
+    <Shadow x={x} />
   </AbsoluteFill>
+);
+
+const Shadow: React.FC<{ x: number }> = ({ x }) => (
+  <div
+    style={{
+      position: "absolute",
+      left: x - 230,
+      top: GROUND_Y - 34,
+      width: 460,
+      height: 68,
+      borderRadius: "50%",
+      background: "radial-gradient(closest-side, rgba(17,17,17,0.32), rgba(17,17,17,0))",
+    }}
+  />
 );
 
 export const Background: React.FC<{ beats: Beat[]; theme: Theme; image?: string; sceneStart?: number }> = ({
@@ -50,11 +53,8 @@ export const Background: React.FC<{ beats: Beat[]; theme: Theme; image?: string;
   const i = beatAt(beats, frame);
   const beat = beats[i];
   const prev = beats[i - 1] ?? beat;
-  const local = frame - beat.startFrame;
-  const s = spring({ frame: local, fps, config: { damping: 14, stiffness: 120 } });
-  const color = interpolateColors(s, [0, 1], [prev.accent, beat.accent]);
+  const s = spring({ frame: frame - beat.startFrame, fps, config: { damping: 14, stiffness: 120 } });
   const x = prev.x + (beat.x - prev.x) * s;
-  const blob = 1 + Math.sin(frame / 20) * 0.03;
   const running = beat.pose === "running" || beat.action === "run";
 
   if (image) return <Photo src={image} age={frame - sceneStart} x={x} />;
@@ -63,21 +63,16 @@ export const Background: React.FC<{ beats: Beat[]; theme: Theme; image?: string;
     <AbsoluteFill style={{ backgroundColor: theme.bg }}>
       <AbsoluteFill
         style={{
-          backgroundImage: theme.pattern,
-          backgroundSize: theme.pattern.includes("linear") ? "90px 90px" : "36px 36px",
+          backgroundImage: `linear-gradient(${theme.line} 3px, transparent 3px), linear-gradient(90deg, ${theme.line} 3px, transparent 3px)`,
+          backgroundSize: `${CELL}px ${CELL}px`,
+          backgroundPosition: `${(1080 % CELL) / 2}px 60px`,
         }}
       />
-      <div
+      <AbsoluteFill
         style={{
-          position: "absolute",
-          left: x - 440,
-          top: 420,
-          width: 880,
-          height: 880,
-          borderRadius: "50%",
-          backgroundColor: color,
-          border: `6px solid ${INK}`,
-          transform: `scale(${blob * (0.9 + 0.1 * s)})`,
+          background: theme.dark
+            ? "radial-gradient(ellipse at 50% 45%, rgba(0,0,0,0) 55%, rgba(0,0,0,0.35))"
+            : "radial-gradient(ellipse at 50% 45%, rgba(255,255,255,0.35), rgba(255,255,255,0) 60%, rgba(80,60,30,0.10))",
         }}
       />
       {running
@@ -102,17 +97,7 @@ export const Background: React.FC<{ beats: Beat[]; theme: Theme; image?: string;
             );
           })
         : null}
-      <div
-        style={{
-          position: "absolute",
-          left: -40,
-          right: -40,
-          top: GROUND_Y,
-          height: 8,
-          borderRadius: 4,
-          backgroundColor: theme.ground,
-        }}
-      />
+      <Shadow x={x} />
     </AbsoluteFill>
   );
 };
