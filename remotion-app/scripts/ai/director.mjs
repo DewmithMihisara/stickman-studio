@@ -16,7 +16,7 @@ For each line:
 - action and expression: fit THIS line's meaning and mood. Consecutive lines must use different actions.
 - held: an object the character holds that fits this line, or "none". Most lines use "none".
 - pops: 0-2 small icons for this line.
-- metaphor: a concrete object (2-5 words) that pictures THIS line's idea, or "" if nothing fits. Never reuse a metaphor. About every third line gets one.
+- metaphor: a concrete object (2-5 words) that pictures THIS line's idea, or "" if nothing fits. Never reuse a metaphor. About every second line gets one; it is drawn big next to the character.
 Then split the video into 3-5 scenes. start is the line number where the scene begins (the first is 0).
 setting is a real place (3-8 words) where this part of the story happens. No people, no text, no abstract ideas.
 Example for an unrelated video about sleep: mood "tired", action "facepalm", expression "sad", metaphor "phone glowing at midnight", setting "dark bedroom with a window".`;

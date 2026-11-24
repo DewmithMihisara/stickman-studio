@@ -212,7 +212,8 @@ export const planBeats = (timeline: Timeline, fps: number, totalFrames: number):
     }
     if (expression === "angry") shake = true;
 
-    if (held && action && HANDS_BUSY.includes(action) && !tags.some((t) => t.startsWith("sign") || t.startsWith("prop"))) {
+    const acting = action ?? (pose === "armsUp" ? "celebrate" : pose === "shrugging" ? "shrug" : undefined);
+    if (held && acting && HANDS_BUSY.includes(acting) && !tags.some((t) => t.startsWith("sign") || t.startsWith("prop"))) {
       held = undefined;
     }
 

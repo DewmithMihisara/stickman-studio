@@ -143,6 +143,18 @@ export const MainVideo: React.FC<{ timeline: Timeline }> = ({ timeline }) => {
     <AbsoluteFill style={{ backgroundColor: theme.bg }}>
       <Camera beats={beats}>
         <Background beats={beats} theme={theme} image={scene.image} sceneStart={scene.startFrame} />
+        {beats.map((beat) =>
+          beat.metaphorImage ? (
+            <Sequence
+              key={`m${beat.index}`}
+              from={beat.startFrame}
+              durationInFrames={Math.max(1, beat.endFrame - beat.startFrame)}
+              layout="none"
+            >
+              <ImagePop src={beat.metaphorImage} x={beat.x > 540 ? 300 : 780} y={800} size={600} delay={2} rotate={beat.x > 540 ? -4 : 4} />
+            </Sequence>
+          ) : null,
+        )}
         <Character beats={beats} timeline={timeline} words={words} />
         {beats.map((beat) => {
           const slots = popSlots(beat);
@@ -153,10 +165,7 @@ export const MainVideo: React.FC<{ timeline: Timeline }> = ({ timeline }) => {
               durationInFrames={Math.max(1, beat.endFrame - beat.startFrame)}
               layout="none"
             >
-              {beat.metaphorImage ? (
-                <ImagePop src={beat.metaphorImage} x={beat.x > 540 ? 280 : 800} y={520} size={400} delay={3} rotate={beat.x > 540 ? -6 : 6} />
-              ) : null}
-              {beat.pops.slice(0, beat.metaphorImage ? 2 : 3).map((kind, k) => (
+              {beat.pops.slice(0, beat.metaphorImage ? 1 : 3).map((kind, k) => (
                 <PopProp key={kind} kind={kind} {...slots[beat.metaphorImage ? k + 1 : k]} delay={2 + k * 4} />
               ))}
             </Sequence>

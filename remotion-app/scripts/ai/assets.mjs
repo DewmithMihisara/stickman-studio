@@ -33,7 +33,7 @@ export const makeAssets = async (ai, { cacheDir, publicDir, python, log = consol
   const index = fs.existsSync(indexPath) ? JSON.parse(fs.readFileSync(indexPath, "utf8")) : {};
 
   const jobs = [
-    ...ai.scenes.map((s) => ({ kind: "bg", text: s.setting, target: s })),
+    ...(process.env.AI_SCENES === "1" ? ai.scenes.map((s) => ({ kind: "bg", text: s.setting, target: s })) : []),
     ...ai.lines.filter((l) => l.metaphor).map((l) => ({ kind: "prop", text: l.metaphor, target: l })),
   ];
   let comfy = null;
