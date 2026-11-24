@@ -1,6 +1,6 @@
 {
   "name": "stickman-studio",
-  "version": "1.0.0",
+  "version": "0.2.0",
   "description": "Stickman explainer Shorts generator: dashboard + API + Remotion renderer",
   "main": "server/index.js",
   "scripts": {
