@@ -1,43 +1,78 @@
 import React from "react";
-import { AbsoluteFill, interpolateColors, spring, useCurrentFrame, useVideoConfig } from "remotion";
+import { AbsoluteFill, Img, spring, staticFile, useCurrentFrame, useVideoConfig } from "remotion";
 import { Beat, beatAt } from "../lib/planBeats";
-import { INK } from "./Stickman";
+import { CELL, Theme } from "../lib/themes";
 
-export const GROUND_Y = 1150;
+export const GROUND_Y = 1420;
 
 /** Paper backdrop, accent blob and ground line. */
-export const Background: React.FC<{ beats: Beat[] }> = ({ beats }) => {
+const Photo: React.FC<{ src: string; age: number; x: number }> = ({ src, age, x }) => (
+  <AbsoluteFill>
+    <Img
+      src={staticFile(src)}
+      style={{ width: "100%", height: "100%", objectFit: "cover", transform: `scale(${1.04 + Math.min(age, 600) * 0.00015})` }}
+    />
+    <div
+      style={{
+        position: "absolute",
+        left: x - 520,
+        top: 380,
+        width: 1040,
+        height: 1180,
+        borderRadius: "50%",
+        background: "radial-gradient(closest-side, rgba(255,255,255,0.55), rgba(255,255,255,0))",
+      }}
+    />
+    <AbsoluteFill style={{ backgroundColor: "rgba(255,255,255,0.12)" }} />
+    <Shadow x={x} />
+  </AbsoluteFill>
+);
+
+const Shadow: React.FC<{ x: number }> = ({ x }) => (
+  <div
+    style={{
+      position: "absolute",
+      left: x - 230,
+      top: GROUND_Y - 34,
+      width: 460,
+      height: 68,
+      borderRadius: "50%",
+      background: "radial-gradient(closest-side, rgba(17,17,17,0.32), rgba(17,17,17,0))",
+    }}
+  />
+);
+
+export const Background: React.FC<{ beats: Beat[]; theme: Theme; image?: string; sceneStart?: number }> = ({
+  beats,
+  theme,
+  image,
+  sceneStart = 0,
+}) => {
   const frame = useCurrentFrame();
   const { fps } = useVideoConfig();
   const i = beatAt(beats, frame);
   const beat = beats[i];
   const prev = beats[i - 1] ?? beat;
-  const local = frame - beat.startFrame;
-  const s = spring({ frame: local, fps, config: { damping: 14, stiffness: 120 } });
-  const color = interpolateColors(s, [0, 1], [prev.accent, beat.accent]);
+  const s = spring({ frame: frame - beat.startFrame, fps, config: { damping: 14, stiffness: 120 } });
   const x = prev.x + (beat.x - prev.x) * s;
-  const blob = 1 + Math.sin(frame / 20) * 0.03;
-  const running = beat.pose === "running";
+  const running = beat.pose === "running" || beat.action === "run";
+
+  if (image) return <Photo src={image} age={frame - sceneStart} x={x} />;
 
   return (
-    <AbsoluteFill style={{ backgroundColor: "#f7f3e8" }}>
+    <AbsoluteFill style={{ backgroundColor: theme.bg }}>
       <AbsoluteFill
         style={{
-          backgroundImage: "radial-gradient(rgba(17,17,17,0.07) 3px, transparent 3px)",
-          backgroundSize: "36px 36px",
+          backgroundImage: `linear-gradient(${theme.line} 3px, transparent 3px), linear-gradient(90deg, ${theme.line} 3px, transparent 3px)`,
+          backgroundSize: `${CELL}px ${CELL}px`,
+          backgroundPosition: `${(1080 % CELL) / 2}px 60px`,
         }}
       />
-      <div
+      <AbsoluteFill
         style={{
-          position: "absolute",
-          left: x - 380,
-          top: 360,
-          width: 760,
-          height: 760,
-          borderRadius: "50%",
-          backgroundColor: color,
-          border: `6px solid ${INK}`,
-          transform: `scale(${blob * (0.9 + 0.1 * s)})`,
+          background: theme.dark
+            ? "radial-gradient(ellipse at 50% 45%, rgba(0,0,0,0) 55%, rgba(0,0,0,0.35))"
+            : "radial-gradient(ellipse at 50% 45%, rgba(255,255,255,0.35), rgba(255,255,255,0) 60%, rgba(80,60,30,0.10))",
         }}
       />
       {running
@@ -55,24 +90,14 @@ export const Background: React.FC<{ beats: Beat[] }> = ({ beats }) => {
                   width: len,
                   height: 10,
                   borderRadius: 5,
-                  backgroundColor: INK,
+                  backgroundColor: theme.ground,
                   opacity: 0.35,
                 }}
               />
             );
           })
         : null}
-      <div
-        style={{
-          position: "absolute",
-          left: -40,
-          right: -40,
-          top: GROUND_Y,
-          height: 8,
-          borderRadius: 4,
-          backgroundColor: INK,
-        }}
-      />
+      <Shadow x={x} />
     </AbsoluteFill>
   );
 };

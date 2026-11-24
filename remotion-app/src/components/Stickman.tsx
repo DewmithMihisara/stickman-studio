@@ -4,17 +4,12 @@ import { useCurrentFrame } from "remotion";
 export const INK = "#111111";
 const SW = 5;
 
+export { ACCESSORIES, EFFECTS, HELD_PROPS } from "../lib/vocab";
+export type { Accessory, Effect, HeldProp } from "../lib/vocab";
+import { Accessory, Effect, HeldProp } from "../lib/vocab";
+
 export type Expression = "neutral" | "smug" | "shocked" | "thinking" | "angry";
 export type Pose = "idle" | "pointing" | "shrugging" | "running" | "armsUp";
-export type HeldProp = "phone" | "coffee" | "money" | "briefcase" | "sign";
-export type Accessory =
-  | "topHat"
-  | "cap"
-  | "glasses"
-  | "sunglasses"
-  | "tie"
-  | "crown";
-export type Effect = "sweat" | "steam" | "lightbulb" | "question";
 
 export const EXPRESSIONS: Expression[] = [
   "neutral",
@@ -30,22 +25,6 @@ export const POSES: Pose[] = [
   "running",
   "armsUp",
 ];
-export const HELD_PROPS: HeldProp[] = [
-  "phone",
-  "coffee",
-  "money",
-  "briefcase",
-  "sign",
-];
-export const ACCESSORIES: Accessory[] = [
-  "topHat",
-  "cap",
-  "glasses",
-  "sunglasses",
-  "tie",
-  "crown",
-];
-export const EFFECTS: Effect[] = ["sweat", "steam", "lightbulb", "question"];
 
 export type StickmanProps = {
   expression?: Expression;
@@ -269,7 +248,7 @@ const Face: React.FC<{ expression: Expression; frame: number }> = ({
 };
 
 // Accessories
-const AccessoryArt: React.FC<{ kind: Accessory }> = ({ kind }) => {
+export const AccessoryArt: React.FC<{ kind: Accessory }> = ({ kind }) => {
   switch (kind) {
     case "topHat":
       return (
@@ -328,7 +307,7 @@ const AccessoryArt: React.FC<{ kind: Accessory }> = ({ kind }) => {
 };
 
 // Effects
-const EffectArt: React.FC<{ kind: Effect; frame: number }> = ({ kind, frame }) => {
+export const EffectArt: React.FC<{ kind: Effect; frame: number }> = ({ kind, frame }) => {
   switch (kind) {
     case "sweat": {
       const t = (frame % 36) / 36;
@@ -413,7 +392,7 @@ const EffectArt: React.FC<{ kind: Effect; frame: number }> = ({ kind, frame }) =
 };
 
 // Held props
-const HeldArt: React.FC<{ kind: HeldProp; signText?: string; frame: number }> = ({
+export const HeldArt: React.FC<{ kind: HeldProp; signText?: string; frame: number }> = ({
   kind,
   signText,
   frame,

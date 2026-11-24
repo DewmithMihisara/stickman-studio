@@ -1,0 +1,19 @@
+{
+  "bg": [
+    "cozy coffee shop interior", "busy city street at sunset", "modern open office", "bank lobby with a vault door",
+    "home office desk by a window", "supermarket aisle", "night city skyline", "moon surface with earth in the sky",
+    "rocket launch pad", "school classroom with a chalkboard", "hospital hallway", "airport departure gate",
+    "farm with a red barn", "beach with palm trees", "mountain road", "subway platform", "kitchen with fridge",
+    "bedroom at night", "gym with weights", "stock exchange trading floor", "factory with conveyor belts",
+    "server room with blinking racks", "courtroom", "stage with spotlights and podium", "library with tall shelves",
+    "park with a pond", "construction site with cranes", "shopping mall atrium", "underwater coral reef",
+    "desert with cactus", "snowy village", "rainy street with puddles", "laboratory with test tubes",
+    "news studio with screens", "game show set", "empty white studio with graph paper wall"
+  ],
+  "prop": [
+    "piggy bank", "stack of gold coins", "money bag", "credit card", "rocket", "trophy", "alarm clock",
+    "hourglass", "light bulb", "magnifying glass", "smartphone", "laptop", "coffee cup", "shopping cart",
+    "treasure chest", "brain", "heart", "bomb", "crown", "key", "lock", "calendar", "rising chart arrow",
+    "falling chart arrow", "megaphone", "gift box", "battery", "magnet", "anchor", "lightning bolt"
+  ]
+}
