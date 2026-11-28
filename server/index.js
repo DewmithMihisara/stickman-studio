@@ -7,7 +7,8 @@ const crypto = require('crypto');
 const cfg = require('./config');
 const { probeDuration, outputName } = require('./media');
 const { getHealth } = require('./health');
-const { startJob, cancelJob, getJob, getActiveJob } = require('./jobs');
+const { startJob, cancelJob, getJob, getActiveJob, killActiveSync } = require('./jobs');
+const models = require('./models');
 const { listVideos, deleteVideo } = require('./videos');
 
 for (const dir of [cfg.WORKSPACE_DIR, cfg.UPLOAD_DIR, cfg.OUT_DIR, cfg.APP_PUBLIC_DIR]) {
@@ -40,8 +41,27 @@ app.get('/api/health', async (req, res) => {
     res.json(await getHealth(req.query.force === '1'));
 });
 
+app.get('/api/models', async (_req, res) => {
+    res.json(await models.getStatus());
+});
+
+app.post('/api/models/start', async (_req, res) => {
+    res.status(202).json(await models.start());
+});
+
+app.post('/api/models/stop', async (_req, res) => {
+    res.status(202).json(await models.stop());
+});
+
+const requireModels = async (_req, res, next) => {
+    const status = await models.getStatus();
+    if (!status.ready) return res.status(409).json({ error: 'Start the models first.' });
+    next();
+};
+
 app.post(
     '/api/jobs',
+    requireModels,
     upload.fields([
         { name: 'audio', maxCount: 1 },
         { name: 'music', maxCount: 1 },
@@ -105,9 +125,27 @@ app.use((err, _req, res, _next) => {
     res.status(err.status || (err instanceof multer.MulterError ? 400 : 500)).json({ error: err.message });
 });
 
+let shuttingDown = false;
+const cleanup = () => {
+    if (shuttingDown) return;
+    shuttingDown = true;
+    console.log('Shutting down models...');
+    killActiveSync();
+    models.killAllSync();
+};
+for (const sig of ['SIGINT', 'SIGTERM', 'SIGHUP', 'SIGBREAK']) {
+    process.on(sig, () => {
+        cleanup();
+        process.exit(0);
+    });
+}
+process.on('exit', cleanup);
+
 app.listen(cfg.PORT, (err) => {
     if (err) {
         console.error(`Cannot start on port ${cfg.PORT}: ${err.message}`);
+        // another server may own the models
+        shuttingDown = true;
         process.exit(1);
     }
     console.log(`Stickman Studio running at http://localhost:${cfg.PORT}`);
