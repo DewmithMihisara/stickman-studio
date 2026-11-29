@@ -35,9 +35,12 @@ npm start
 
 Open <http://localhost:4000> (set `PORT` to change it), then:
 
-1. Paste the script.
-2. Drop in the voiceover MP3, plus optional background music.
-3. Press **Generate video**.
+1. Press **Start models** in the header. It starts Ollama and ComfyUI and turns into **Stop models** when both are ready (about 30 s).
+2. Paste the script.
+3. Drop in the voiceover MP3, plus optional background music.
+4. Press **Generate video**. It stays disabled until the models are running.
+
+**Stop models** cancels any render and closes Ollama (including its tray app), ComfyUI, whisper alignment and LoRA training. Stopping the server with Ctrl+C or closing its window does the same. A force-kill from Task Manager cannot clean up, so press **Stop models** first in that case.
 
 The progress panel shows each stage, an ETA and the renderer log, and you can cancel a render. Finished videos are saved to `out/<date>_<title>.mp4` and listed in the library, where you can play, download or delete them.
 
@@ -46,7 +49,10 @@ API:
 | Method | Path | Purpose |
 | --- | --- | --- |
 | `GET` | `/api/health` | Dependency checks (`?force=1` to re-run) |
-| `POST` | `/api/jobs` | Start a render (multipart: `script`, `audio`, optional `music`) |
+| `GET` | `/api/models` | Model state: `stopped`, `starting`, `running`, `stopping`, `partial` or `error` |
+| `POST` | `/api/models/start` | Start Ollama and ComfyUI |
+| `POST` | `/api/models/stop` | Stop every model process |
+| `POST` | `/api/jobs` | Start a render (multipart: `script`, `audio`, optional `music`). Returns 409 until the models are running |
 | `GET` | `/api/jobs/active` | The running job, or `null` |
 | `GET` | `/api/jobs/:id` | Job status, progress, warnings and log |
 | `POST` | `/api/jobs/:id/cancel` | Cancel a running job |
@@ -127,4 +133,6 @@ It needs 20 or more images that really are in the target style. With only the 6 
 | `COMFY_LORA` / `COMFY_LORA_STRENGTH` | `stkstyle.safetensors` / `0.8` | Style LoRA, used only if the file is in `ComfyUI/models/loras` |
 | `OLLAMA_URL` / `OLLAMA_MODEL` | `http://127.0.0.1:11434` / `qwen2.5:7b` | Director model |
 | `COMFY_URL` / `COMFY_DIR` | `http://127.0.0.1:8188` / `D:/ai/ComfyUI_windows_portable` | Image server |
+| `OLLAMA_EXE` | `%LOCALAPPDATA%/Programs/Ollama/ollama.exe` | Ollama binary used by **Start models** |
+| `AI_DIR` | `D:/ai` | Processes running from here are stopped by **Stop models** |
 | `COMFY_CHECKPOINT` | `DreamShaperXL_Lightning-SFW.safetensors` | Image model |
