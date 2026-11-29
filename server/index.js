@@ -67,7 +67,7 @@ app.post(
         { name: 'music', maxCount: 1 },
     ]),
     async (req, res) => {
-        const scriptText = (req.body.script || '').replace(/^\uFEFF/, '').trim();
+        const scriptText = (req.body?.script || '').replace(/^\uFEFF/, '').trim();
         const audio = req.files?.audio?.[0];
         const music = req.files?.music?.[0];
         try {
