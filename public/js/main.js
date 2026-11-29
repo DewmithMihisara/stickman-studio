@@ -1,7 +1,8 @@
 import { api } from './api.js';
-import { initForm, setBusy } from './form.js';
-import { initHealth } from './health.js';
+import { initForm, setBusy, setModelsReady } from './form.js';
+import { initHealth, loadHealth } from './health.js';
 import { initLibrary, loadLibrary } from './library.js';
+import { initModels } from './models.js';
 import { initProgress, trackJob } from './progress.js';
 
 initHealth();
@@ -24,5 +25,14 @@ initProgress({
   onFinish: (job) => {
     setBusy(false);
     if (job.status === 'done') loadLibrary();
+  },
+});
+
+let modelsReady = null;
+initModels({
+  onReady: (ready) => {
+    setModelsReady(ready);
+    if (modelsReady !== null && ready !== modelsReady) loadHealth(true);
+    modelsReady = ready;
   },
 });

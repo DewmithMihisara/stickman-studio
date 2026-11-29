@@ -47,6 +47,9 @@ header {
 }
 
 .health { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+.models { display: flex; gap: 10px; align-items: center; margin-left: auto; }
+.models button { padding: 8px 14px; min-width: 150px; }
+.models-info { font-size: 13px; color: var(--bad); max-width: 360px; }
 .chip {
   display: inline-flex; align-items: center; gap: 6px;
   padding: 4px 10px; border-radius: 999px;
