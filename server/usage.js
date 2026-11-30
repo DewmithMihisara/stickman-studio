@@ -98,12 +98,14 @@ const onSample = (line) => {
     const cores = os.cpus().length;
     const dt = prevT ? s.t - prevT : 0;
     const cpuNow = new Map();
-    const groups = Object.fromEntries(GROUPS.map((g) => [g.key, { ...g, procs: 0, cpu: 0, ram: 0, vram: 0 }]));
+    const groups = Object.fromEntries(GROUPS.map((g) => [g.key, { ...g, procs: 0, cpu: 0, ram: 0, vram: 0, names: new Set() }]));
     for (const p of s.procs || []) {
+        if (p.tree && /[\\/](conhost|powershell)\.exe$/i.test(p.exe || '')) continue;
         const g = groups[classify(p)];
         cpuNow.set(p.pid, p.cpu);
         const before = prevCpu.get(p.pid);
         g.procs++;
+        g.names.add(path.basename(p.exe || p.cmd || '?'));
         g.ram += p.ram;
         g.vram += Number(s.vram?.[p.pid] || 0);
         if (dt > 0 && before != null) g.cpu += Math.max(0, ((p.cpu - before) / dt / cores) * 100);
@@ -115,7 +117,7 @@ const onSample = (line) => {
     latest = {
         at: Date.now(),
         cores,
-        groups: list.map((g) => ({ ...g, cpu: Math.round(g.cpu * 10) / 10 })),
+        groups: list.map((g) => ({ ...g, cpu: Math.round(g.cpu * 10) / 10, names: [...g.names] })),
         total: { cpu: Math.round(sum('cpu') * 10) / 10, ram: sum('ram'), vram: sum('vram') },
         machine: { ram: os.totalmem(), freeRam: os.freemem() },
         gpu: s.gpu,
