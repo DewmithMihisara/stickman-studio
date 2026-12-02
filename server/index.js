@@ -9,6 +9,7 @@ const { probeDuration, outputName } = require('./media');
 const { getHealth } = require('./health');
 const { startJob, cancelJob, getJob, getActiveJob, killActiveSync } = require('./jobs');
 const models = require('./models');
+const { getUsage, stopSampler } = require('./usage');
 const { listVideos, deleteVideo } = require('./videos');
 
 for (const dir of [cfg.WORKSPACE_DIR, cfg.UPLOAD_DIR, cfg.OUT_DIR, cfg.APP_PUBLIC_DIR]) {
@@ -43,6 +44,10 @@ app.get('/api/health', async (req, res) => {
 
 app.get('/api/models', async (_req, res) => {
     res.json(await models.getStatus());
+});
+
+app.get('/api/usage', (_req, res) => {
+    res.json(getUsage());
 });
 
 app.post('/api/models/start', async (_req, res) => {
@@ -130,6 +135,7 @@ const cleanup = () => {
     if (shuttingDown) return;
     shuttingDown = true;
     console.log('Shutting down models...');
+    stopSampler();
     killActiveSync();
     models.killAllSync();
 };

@@ -51,6 +51,18 @@ const SERVICES = [
 ];
 
 let phase = null;
+const busy = {};
+
+const settle = (status, done) => {
+    for (const s of status) if (done(s)) delete busy[s.name];
+};
+
+const serviceState = (s) => {
+    if (busy[s.name]) return busy[s.name];
+    if (!s.installed) return 'missing';
+    if (s.ready) return 'running';
+    return s.up ? 'error' : 'stopped';
+};
 let lastError = null;
 
 const probeAll = () =>
@@ -63,7 +75,7 @@ const probeAll = () =>
     );
 
 const getStatus = async () => {
-    const services = await probeAll();
+    const services = (await probeAll()).map((s) => ({ ...s, state: serviceState(s) }));
     const installed = services.filter((s) => s.installed);
     const ready = installed.every((s) => s.ready);
     const anyUp = installed.some((s) => s.up);
@@ -133,11 +145,15 @@ const start = async () => {
         try {
             const first = await probeAll();
             for (const [i, s] of SERVICES.entries()) {
-                if (first[i].installed && !first[i].up) s.launch().unref();
+                if (first[i].installed && !first[i].up) {
+                    busy[s.name] = 'starting';
+                    s.launch().unref();
+                }
             }
             let status = first;
             for (let t = 0; t < START_TIMEOUT; t++) {
                 status = await probeAll();
+                settle(status, (x) => x.up);
                 if (status.every((s) => !s.installed || s.up)) break;
                 await sleep(1000);
             }
@@ -148,6 +164,7 @@ const start = async () => {
         } catch (err) {
             lastError = err.message;
         } finally {
+            for (const k of Object.keys(busy)) delete busy[k];
             phase = null;
         }
     })();
@@ -162,15 +179,18 @@ const stop = async () => {
         try {
             const job = getActiveJob();
             if (job) cancelJob(job.id);
+            for (const x of await probeAll()) if (x.up) busy[x.name] = 'stopping';
             for (let t = 0; t < STOP_TIMEOUT; t++) {
                 await killAll();
                 const status = await probeAll();
+                settle(status, (x) => !x.up);
                 if (status.every((s) => !s.up)) break;
                 await sleep(1000);
             }
         } catch (err) {
             lastError = err.message;
         } finally {
+            for (const k of Object.keys(busy)) delete busy[k];
             phase = null;
         }
     })();
