@@ -35,12 +35,14 @@ npm start
 
 Open <http://localhost:4000> (set `PORT` to change it), then:
 
-1. Press **Start models** in the header. It starts Ollama and ComfyUI and turns into **Stop models** when both are ready (about 30 s).
+1. Press **Start models** in the side panel. It starts Ollama and ComfyUI and turns into **Stop models** when both are ready (about 30 s).
 2. Paste the script.
 3. Drop in the voiceover MP3, plus optional background music.
 4. Press **Generate video**. It stays disabled until the models are running.
 
 **Stop models** cancels any render and closes Ollama (including its tray app), ComfyUI, whisper alignment and LoRA training. Stopping the server with Ctrl+C or closing its window does the same. A force-kill from Task Manager cannot clean up, so press **Stop models** first in that case.
+
+The side panel lists each model (Ollama, ComfyUI, Whisper, LoRA training, the renderer and the dashboard server) with its state and live CPU, RAM and VRAM. The usage meters count only this project's processes. VRAM per process comes from Windows GPU counters, so live usage needs Windows.
 
 The progress panel shows each stage, an ETA and the renderer log, and you can cancel a render. Finished videos are saved to `out/<date>_<title>.mp4` and listed in the library, where you can play, download or delete them.
 
@@ -52,6 +54,7 @@ API:
 | `GET` | `/api/models` | Model state: `stopped`, `starting`, `running`, `stopping`, `partial` or `error` |
 | `POST` | `/api/models/start` | Start Ollama and ComfyUI |
 | `POST` | `/api/models/stop` | Stop every model process |
+| `GET` | `/api/usage` | Live CPU, RAM and VRAM per model, or `null` while the first sample is taken |
 | `POST` | `/api/jobs` | Start a render (multipart: `script`, `audio`, optional `music`). Returns 409 until the models are running |
 | `GET` | `/api/jobs/active` | The running job, or `null` |
 | `GET` | `/api/jobs/:id` | Job status, progress, warnings and log |
