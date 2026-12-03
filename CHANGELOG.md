@@ -1,5 +1,21 @@
 # Changelog
 
+## v0.3.0 - 2026-12-04
+
+### Added
+- **Start models** / **Stop models** button. Generate stays disabled until Ollama and ComfyUI are running and their models are loaded.
+- Stopping closes Ollama (with its tray app), ComfyUI, whisper alignment and LoRA training, and cancels any render.
+- Models also shut down when the dashboard server is stopped with Ctrl+C or its window is closed.
+- Side panel with each model's state (starting, running, stopping, stopped) and its CPU, RAM and VRAM.
+- Live usage meters for this project's CPU, RAM and VRAM, plus total GPU memory and load.
+- API: `/api/models`, `/api/models/start`, `/api/models/stop` and `/api/usage`.
+
+### Changed
+- `POST /api/jobs` returns 409 until the models are running.
+
+### Fixed
+- Posting a job without a form body returned a server error.
+
 ## v0.2.0 - 2026-12-04
 
 ### Added
