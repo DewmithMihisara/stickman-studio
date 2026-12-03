@@ -1,7 +1,7 @@
 const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
-const { spawn, execFile } = require('child_process');
+const { spawn, execFile, execFileSync } = require('child_process');
 const cfg = require('./config');
 
 const LOG_LIMIT = 200;
@@ -175,4 +175,16 @@ const cancelJob = (id) => {
 const getJob = (id) => (jobs.has(id) ? publicJob(jobs.get(id)) : null);
 const getActiveJob = () => (active ? publicJob(active) : null);
 
-module.exports = { startJob, cancelJob, getJob, getActiveJob };
+// used when the server exits, so it must not be async
+const killActiveSync = () => {
+    if (!active) return;
+    active.cancelRequested = true;
+    try {
+        if (process.platform === 'win32') execFileSync('taskkill', ['/pid', String(active.child.pid), '/T', '/F'], { stdio: 'ignore' });
+        else active.child.kill('SIGKILL');
+    } catch {
+        // already gone
+    }
+};
+
+module.exports = { startJob, cancelJob, getJob, getActiveJob, killActiveSync };

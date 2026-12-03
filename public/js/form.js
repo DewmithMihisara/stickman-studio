@@ -10,7 +10,7 @@ const generateBtn = $('generateBtn');
 const formMsg = $('formMsg');
 const audioMsg = $('audioMsg');
 
-const state = { audio: null, audioSeconds: null, music: null, busy: false };
+const state = { audio: null, audioSeconds: null, music: null, busy: false, modelsReady: false };
 
 const countWords = (text) =>
   text.replace(/\[[^\]]*\]/g, ' ').split(/\s+/).filter(Boolean).length;
@@ -49,7 +49,8 @@ const update = () => {
       audioMsg.textContent = 'The script length looks very different from the voiceover. Make sure they match.';
     }
   }
-  generateBtn.disabled = state.busy || !words || !state.audio;
+  generateBtn.disabled = state.busy || !state.modelsReady || !words || !state.audio;
+  generateBtn.title = state.modelsReady ? '' : 'Start the models first';
 };
 
 const makeDrop = (zone, input, { onFile, label }) => {
@@ -108,6 +109,11 @@ const makeDrop = (zone, input, { onFile, label }) => {
 export const setBusy = (busy) => {
   state.busy = busy;
   generateBtn.textContent = busy ? 'Generating…' : 'Generate video';
+  update();
+};
+
+export const setModelsReady = (ready) => {
+  state.modelsReady = ready;
   update();
 };
 

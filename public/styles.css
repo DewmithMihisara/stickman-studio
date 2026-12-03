@@ -59,15 +59,52 @@ header {
 .chip.bad::before { background: var(--bad); }
 .chip.off { opacity: 0.6; }
 
-main {
-  max-width: 1280px;
+.layout {
+  display: grid;
+  grid-template-columns: 300px minmax(0, 1fr);
+  gap: 24px;
+  max-width: 1600px;
   margin: 0 auto;
   padding: 24px 28px 60px;
+  align-items: start;
+}
+@media (max-width: 1100px) { .layout { grid-template-columns: 1fr; } }
+
+.side { display: grid; gap: 24px; position: sticky; top: 96px; }
+@media (max-width: 1100px) { .side { position: static; } }
+.side .card { padding: 18px; }
+.side-btn { width: 100%; padding: 12px; font-size: 15px; }
+.side-btn.danger { border-color: rgba(255, 93, 115, 0.5); background: rgba(255, 93, 115, 0.08); }
+
+.model-list { list-style: none; margin: 14px 0 0; padding: 0; display: grid; gap: 8px; }
+.model { padding: 10px 12px; border-radius: 10px; background: var(--panel-2); border: 1px solid var(--line); }
+.model-head { display: flex; align-items: center; gap: 8px; }
+.model-name { font-weight: 600; font-size: 14px; flex: 1; }
+.model .dot { width: 9px; height: 9px; border-radius: 50%; background: var(--muted); flex: none; }
+.model .badge { font-size: 12px; color: var(--muted); }
+.model-stats { margin: 4px 0 0 17px; font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.model.running .dot, .model.active .dot { background: var(--ok); }
+.model.running .badge, .model.active .badge { color: var(--ok); }
+.model.starting .dot, .model.stopping .dot { background: var(--warn); animation: pulse 0.9s ease-in-out infinite; }
+.model.starting .badge, .model.stopping .badge { color: var(--warn); }
+.model.error .dot { background: var(--bad); }
+.model.error .badge { color: var(--bad); }
+.model.missing, .model.idle { opacity: 0.6; }
+@keyframes pulse { 50% { opacity: 0.25; transform: scale(0.7); } }
+
+.usage { display: grid; gap: 14px; }
+.meter-head { display: flex; justify-content: space-between; font-size: 13px; margin-bottom: 4px; }
+.meter-head strong { font-variant-numeric: tabular-nums; }
+.bar { height: 8px; border-radius: 99px; background: var(--panel-2); overflow: hidden; }
+.bar span { display: block; height: 100%; background: var(--accent); border-radius: 99px; transition: width 0.6s ease; }
+.meter .hint { font-size: 12px; margin-top: 3px; }
+
+main {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
   gap: 24px;
 }
-@media (max-width: 960px) { main { grid-template-columns: 1fr; } }
+@media (max-width: 1300px) { main { grid-template-columns: 1fr; } }
 
 .card {
   background: var(--panel);

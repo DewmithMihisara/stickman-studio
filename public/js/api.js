@@ -6,6 +6,10 @@ const json = async (res) => {
 
 export const api = {
   health: (force = false) => fetch(`/api/health${force ? '?force=1' : ''}`).then(json),
+  models: () => fetch('/api/models').then(json),
+  startModels: () => fetch('/api/models/start', { method: 'POST' }).then(json),
+  usage: () => fetch('/api/usage').then(json),
+  stopModels: () => fetch('/api/models/stop', { method: 'POST' }).then(json),
   createJob: (form) => fetch('/api/jobs', { method: 'POST', body: form }).then(json),
   job: (id) => fetch(`/api/jobs/${id}`).then(json),
   activeJob: () => fetch('/api/jobs/active').then(json),

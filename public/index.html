@@ -18,6 +18,21 @@
     </div>
   </header>
 
+  <div class="layout">
+  <aside class="side">
+    <section class="card">
+      <h2>Models</h2>
+      <button id="modelsBtn" class="side-btn primary" type="button" disabled
+        title="Closing the server also stops the models. Force-killing it does not.">Start models</button>
+      <div id="modelsInfo" class="msg error"></div>
+      <ul id="modelList" class="model-list"></ul>
+    </section>
+    <section class="card">
+      <h2>Usage <span class="hint">live, this project only</span></h2>
+      <div id="usage" class="usage"></div>
+    </section>
+  </aside>
+
   <main>
     <section class="card">
       <h2>New video</h2>
@@ -71,6 +86,7 @@
       <div id="libraryEmpty" class="empty" hidden>No videos yet.</div>
     </section>
   </main>
+  </div>
 
   <dialog id="playerDialog">
     <h3 id="playerTitle"></h3>

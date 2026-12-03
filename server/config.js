@@ -16,4 +16,12 @@ module.exports = {
     REMOTION_CLI: path.join(APP_DIR, 'node_modules', '@remotion', 'cli', 'remotion-cli.js'),
     MIN_SECONDS: 60,
     MAX_SECONDS: 180,
+    AI_DIR: process.env.AI_DIR || 'D:/ai',
+    OLLAMA_URL: process.env.OLLAMA_URL || 'http://127.0.0.1:11434',
+    OLLAMA_MODEL: process.env.OLLAMA_MODEL || 'qwen2.5:7b',
+    OLLAMA_EXE:
+        process.env.OLLAMA_EXE || path.join(process.env.LOCALAPPDATA || '', 'Programs', 'Ollama', 'ollama.exe'),
+    COMFY_URL: process.env.COMFY_URL || 'http://127.0.0.1:8188',
+    COMFY_DIR: process.env.COMFY_DIR || 'D:/ai/ComfyUI_windows_portable',
+    COMFY_CHECKPOINT: process.env.COMFY_CHECKPOINT || 'DreamShaperXL_Lightning-SFW.safetensors',
 };
