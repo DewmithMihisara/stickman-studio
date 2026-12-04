@@ -1,15 +1,15 @@
 import React from "react";
-import { Pt } from "./rig";
+import { Pt, softLimb } from "./rig";
 import { INK } from "./types";
 
-/** Limb drawn as an inked tube (outline stroke under a fill stroke). */
+/** Inked tube with a soft bend at the joint. */
 export const Tube: React.FC<{ pts: Pt[]; width: number; color: string; outline?: number }> = ({
   pts,
   width,
   color,
   outline = 6,
 }) => {
-  const d = pts.map((p, i) => `${i ? "L" : "M"}${p.x} ${p.y}`).join(" ");
+  const d = softLimb(pts);
   return (
     <g>
       <path d={d} fill="none" stroke={INK} strokeWidth={width + outline * 2} strokeLinecap="round" strokeLinejoin="round" />
@@ -21,7 +21,7 @@ export const Tube: React.FC<{ pts: Pt[]; width: number; color: string; outline?:
 /** Plain stick limb for the tank-top cast. */
 export const Stick: React.FC<{ pts: Pt[] }> = ({ pts }) => (
   <path
-    d={pts.map((p, i) => `${i ? "L" : "M"}${p.x} ${p.y}`).join(" ")}
+    d={softLimb(pts)}
     fill="none"
     stroke={INK}
     strokeWidth={12}
@@ -31,7 +31,7 @@ export const Stick: React.FC<{ pts: Pt[] }> = ({ pts }) => (
 );
 
 export const Shoe: React.FC<{ at: Pt; tilt: number; dir: 1 | -1 }> = ({ at, tilt, dir }) => (
-  <g transform={`translate(${at.x} ${at.y}) rotate(${tilt}) scale(${dir} 1)`}>
+  <g transform={`translate(${at.x} ${at.y}) rotate(${tilt}) scale(${dir * 1.35} 1.35)`}>
     <path d="M-16 -8 Q-18 8 -6 10 L30 10 Q38 10 36 0 Q30 -12 8 -12 Z" fill="#141414" stroke={INK} strokeWidth={4} />
     <path d="M2 -6 Q16 -8 26 -2" fill="none" stroke="#4a505a" strokeWidth={3} strokeLinecap="round" />
   </g>

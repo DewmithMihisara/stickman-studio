@@ -1,222 +1,251 @@
 import { Bend, DIM, ik, lerpPose } from "./rig";
-import { ActionName, Pose } from "./types";
+import { ActionName, Foot, Pose } from "./types";
 
 type Reach = { x: number; y: number; bend: Bend };
-type Key = { t: number; pose?: Partial<Pose>; R?: Reach; L?: Reach };
-type Action = { frames: number; loop: boolean; linear?: boolean; profile?: boolean; keys: Key[] };
+type Ease = "inOut" | "out" | "in" | "linear" | "back";
+/** ease applies to the move that arrives at this key */
+type Key = { t: number; pose?: Partial<Pose>; R?: Reach; L?: Reach; ease?: Ease };
+type Action = {
+  frames: number;
+  loop: boolean;
+  keys: Key[];
+  profile?: boolean;
+  knees?: Bend;
+  /** 0..1 amount of breathing and weight shift on top */
+  life?: number;
+};
+
+const STANCE: Foot = [34, 0];
+const feet = (l: number, r: number, ly = 0, ry = 0) => ({ footL: [-l, ly] as Foot, footR: [r, ry] as Foot });
 
 export const BASE: Pose = {
   lean: 0,
   bodyX: 0,
-  bodyY: 0,
+  bodyY: 1.5,
+  squash: 1,
   shoulderY: 0,
   headTilt: 0,
-  armL: [-10, -4],
-  armR: [10, 4],
-  legL: [-5, -2],
-  legR: [5, 2],
+  look: 0,
+  armL: [-12, -6],
+  armR: [12, 6],
+  footL: [-STANCE[0], 0],
+  footR: [STANCE[0], 0],
   handL: "relaxed",
   handR: "relaxed",
 };
 
 const fists = { handL: "fist", handR: "fist" } as const;
 const opens = { handL: "open", handR: "open" } as const;
+const HIP_L: Reach = { x: -66, y: -214, bend: "out" };
+const HIP_R: Reach = { x: 66, y: -214, bend: "out" };
 
 const ACTIONS: Record<ActionName, Action> = {
   idle: {
-    frames: 90,
+    frames: 120,
     loop: true,
     keys: [
       { t: 0, pose: {} },
-      { t: 0.5, pose: { bodyY: 3, armL: [-12, -8], armR: [12, 8], headTilt: 2 } },
+      { t: 0.5, pose: { armL: [-15, -10], armR: [14, 9], headTilt: 2 } },
     ],
   },
   talk: {
-    frames: 72,
+    frames: 168,
     loop: true,
     keys: [
-      { t: 0, pose: { handR: "open", headTilt: -2 }, R: { x: 110, y: -300, bend: "down" } },
-      { t: 0.35, pose: { headTilt: 3, bodyY: 2 }, R: { x: 128, y: -332, bend: "down" } },
-      {
-        t: 0.65,
-        pose: { headTilt: -1, bodyY: 0, handL: "open" },
-        R: { x: 104, y: -306, bend: "down" },
-        L: { x: -104, y: -300, bend: "down" },
-      },
+      { t: 0, pose: { ...feet(42, 30), handL: "fist", handR: "open", headTilt: -3, lean: -2 }, L: HIP_L, R: { x: 150, y: -296, bend: "down" } },
+      { t: 0.12, pose: { headTilt: 4 }, R: { x: 172, y: -334, bend: "down" }, ease: "back" },
+      { t: 0.26, pose: { headTilt: 1 }, R: { x: 160, y: -318, bend: "down" } },
+      { t: 0.36, pose: { headTilt: -2, lean: 0, handL: "open" }, L: { x: -150, y: -300, bend: "down" }, R: { x: 146, y: -304, bend: "down" }, ease: "back" },
+      { t: 0.5, pose: { headTilt: 3, look: 0.15 }, L: { x: -136, y: -290, bend: "down" }, R: { x: 158, y: -322, bend: "down" } },
+      { t: 0.62, pose: { headTilt: -1, look: 0, handL: "relaxed" }, L: { x: -86, y: -196, bend: "out" }, R: { x: 126, y: -352, bend: "down" }, ease: "back" },
+      { t: 0.76, pose: { headTilt: 2 }, R: { x: 140, y: -330, bend: "down" } },
+      { t: 0.88, pose: { headTilt: -3, lean: -2, handL: "fist" }, L: HIP_L, R: { x: 150, y: -296, bend: "down" } },
     ],
   },
   point: {
-    frames: 60,
+    frames: 72,
     loop: true,
     keys: [
-      {
-        t: 0,
-        pose: { handR: "point", handL: "fist", headTilt: 5 },
-        R: { x: 186, y: -372, bend: "down" },
-        L: { x: -48, y: -204, bend: "out" },
-      },
-      { t: 0.5, R: { x: 180, y: -364, bend: "down" } },
+      { t: 0, pose: { ...feet(46, 34), handR: "point", handL: "fist", headTilt: 4, lean: -3, look: 0.25 }, R: { x: 226, y: -366, bend: "down" }, L: { x: -70, y: -212, bend: "out" } },
+      { t: 0.5, pose: { headTilt: 6, lean: -4 }, R: { x: 222, y: -372, bend: "down" } },
     ],
   },
   present: {
-    frames: 60,
+    frames: 72,
     loop: true,
     keys: [
-      { t: 0, pose: { handR: "open", lean: -3, headTilt: 4 }, R: { x: 160, y: -330, bend: "down" } },
-      { t: 0.5, R: { x: 166, y: -342, bend: "down" } },
+      { t: 0, pose: { ...feet(40, 36), handR: "open", handL: "fist", lean: -3, headTilt: 5, look: 0.2 }, R: { x: 196, y: -306, bend: "down" }, L: HIP_L },
+      { t: 0.5, pose: { headTilt: 2 }, R: { x: 204, y: -322, bend: "down" } },
     ],
   },
   wave: {
-    frames: 24,
+    frames: 22,
     loop: true,
+    life: 0.5,
     keys: [
-      { t: 0, pose: { handR: "open", headTilt: 4 }, R: { x: 118, y: -520, bend: "out" } },
-      { t: 0.5, pose: { headTilt: 2 }, R: { x: 162, y: -498, bend: "out" } },
+      { t: 0, pose: { handR: "open", headTilt: 5, lean: -2 }, R: { x: 112, y: -548, bend: "out" } },
+      { t: 0.5, pose: { headTilt: 2 }, R: { x: 186, y: -506, bend: "out" } },
     ],
   },
   walk: {
-    frames: 32,
+    frames: 30,
     loop: true,
-    linear: true,
     profile: true,
+    knees: "fwd",
+    life: 0,
     keys: [
-      { t: 0, pose: { legL: [24, 10], legR: [-22, -36], armL: [-18, -8], armR: [20, 34], bodyY: 4 } },
-      { t: 0.25, pose: { legL: [2, -4], legR: [8, -44], armL: [0, 6], armR: [2, 10], bodyY: -5 } },
-      { t: 0.5, pose: { legL: [-22, -36], legR: [24, 10], armL: [20, 34], armR: [-18, -8], bodyY: 4 } },
-      { t: 0.75, pose: { legL: [8, -44], legR: [2, -4], armL: [2, 10], armR: [0, 6], bodyY: -5 } },
+      { t: 0, pose: { footL: [58, 0], footR: [-58, 0], armL: [-34, -22], armR: [38, 72], bodyY: 12, lean: 5, look: 0.6 }, ease: "linear" },
+      { t: 0.25, pose: { footL: [2, 0], footR: [14, -44], armL: [-4, 0], armR: [6, 20], bodyY: -2 }, ease: "linear" },
+      { t: 0.5, pose: { footL: [-58, 0], footR: [58, 0], armL: [38, 72], armR: [-34, -22], bodyY: 12 }, ease: "linear" },
+      { t: 0.75, pose: { footL: [14, -44], footR: [2, 0], armL: [6, 20], armR: [-4, 0], bodyY: -2 }, ease: "linear" },
+      { t: 1, pose: { footL: [58, 0], footR: [-58, 0], armL: [-34, -22], armR: [38, 72], bodyY: 12 }, ease: "linear" },
     ],
   },
   run: {
     frames: 18,
     loop: true,
-    linear: true,
     profile: true,
+    knees: "fwd",
+    life: 0,
     keys: [
-      { t: 0, pose: { lean: 10, legL: [40, 25], legR: [-30, -95], armL: [-45, 40], armR: [40, 130], bodyY: 8, ...fists } },
-      { t: 0.25, pose: { legL: [5, -30], legR: [10, -60], armL: [-5, 80], armR: [5, 90], bodyY: -14 } },
-      { t: 0.5, pose: { legL: [-30, -95], legR: [40, 25], armL: [40, 130], armR: [-45, 40], bodyY: 8 } },
-      { t: 0.75, pose: { legL: [10, -60], legR: [5, -30], armL: [5, 90], armR: [-5, 80], bodyY: -14 } },
+      { t: 0, pose: { footL: [60, 0], footR: [-84, -44], armL: [-55, -10], armR: [55, 118], bodyY: 16, lean: 14, look: 0.7, ...fists }, ease: "linear" },
+      { t: 0.25, pose: { footL: [-70, -18], footR: [44, -84], armL: [-10, 40], armR: [10, 80], bodyY: -20 }, ease: "linear" },
+      { t: 0.5, pose: { footL: [-84, -44], footR: [60, 0], armL: [55, 118], armR: [-55, -10], bodyY: 16 }, ease: "linear" },
+      { t: 0.75, pose: { footL: [44, -84], footR: [-70, -18], armL: [10, 80], armR: [-10, 40], bodyY: -20 }, ease: "linear" },
+      { t: 1, pose: { footL: [60, 0], footR: [-84, -44], armL: [-55, -10], armR: [55, 118], bodyY: 16 }, ease: "linear" },
     ],
   },
   jump: {
-    frames: 40,
+    frames: 44,
     loop: true,
+    life: 0,
     keys: [
-      { t: 0, pose: { bodyY: 46, legL: [-40, 40], legR: [40, -40], armL: [-35, -20], armR: [35, 20], ...fists } },
-      { t: 0.3, pose: { bodyY: -90, legL: [-25, 15], legR: [25, -15], armL: [-150, -165], armR: [150, 165], ...opens } },
-      { t: 0.55, pose: { bodyY: 0, legL: [-5, -2], legR: [5, 2], armL: [-40, -60], armR: [40, 60] } },
-      { t: 0.75, pose: { bodyY: 19, legL: [-25, 25], legR: [25, -25], armL: [-20, -10], armR: [20, 10], ...fists } },
+      { t: 0, pose: { ...feet(46, 46), bodyY: 44, squash: 0.9, lean: 4, armL: [-35, -60], armR: [35, 60], ...fists } },
+      { t: 0.28, pose: { ...feet(40, 46, -170, -156), bodyY: -120, squash: 1.08, lean: 0, armL: [-150, -168], armR: [150, 168], ...opens }, ease: "out" },
+      { t: 0.5, pose: { ...feet(42, 46, -146, -136), bodyY: -100, squash: 1, armL: [-140, -160], armR: [140, 160] }, ease: "inOut" },
+      { t: 0.72, pose: { ...feet(46, 46), bodyY: 40, squash: 0.88, armL: [-50, -80], armR: [50, 80], ...fists }, ease: "in" },
+      { t: 0.86, pose: { ...feet(40, 40), bodyY: 5, squash: 1 }, ease: "back" },
     ],
   },
   celebrate: {
-    frames: 30,
+    frames: 26,
     loop: true,
+    life: 0,
     keys: [
-      { t: 0, pose: { armL: [-140, -165], armR: [140, 165], headTilt: -3, ...fists } },
-      { t: 0.5, pose: { armL: [-128, -150], armR: [128, 150], bodyY: -22, headTilt: 3 } },
+      { t: 0, pose: { ...feet(40, 40), bodyY: 16, squash: 0.92, armL: [-140, -168], armR: [140, 168], headTilt: -3, ...fists } },
+      { t: 0.4, pose: { ...feet(36, 44, -128, -112), bodyY: -78, squash: 1.06, armL: [-152, -178], armR: [152, 178], headTilt: 4 }, ease: "out" },
+      { t: 0.75, pose: { ...feet(40, 40), bodyY: 16, squash: 0.92, armL: [-140, -168], armR: [140, 168], headTilt: -3 }, ease: "in" },
     ],
   },
   facepalm: {
-    frames: 60,
+    frames: 64,
     loop: true,
     keys: [
-      { t: 0, pose: { handR: "open", headTilt: 8, lean: 3 }, R: { x: 16, y: -452, bend: "out" } },
-      { t: 0.5, pose: { headTilt: 3 }, R: { x: 8, y: -446, bend: "out" } },
+      { t: 0, pose: { handR: "open", headTilt: 10, lean: 5, bodyY: 12, shoulderY: 6 }, R: { x: 22, y: -470, bend: "out" } },
+      { t: 0.5, pose: { headTilt: 5 }, R: { x: 14, y: -462, bend: "out" } },
     ],
   },
   think: {
-    frames: 90,
+    frames: 96,
     loop: true,
     keys: [
       {
         t: 0,
-        pose: { handR: "fist", headTilt: -6 },
-        R: { x: 16, y: -370, bend: "down" },
-        L: { x: 48, y: -262, bend: "down" },
+        pose: { ...feet(24, 36), handR: "fist", handL: "fist", headTilt: -9, look: 0.2, lean: -2 },
+        R: { x: 26, y: -392, bend: "down" },
+        L: { x: 36, y: -268, bend: "down" },
       },
-      { t: 0.5, pose: { headTilt: -9 }, R: { x: 18, y: -374, bend: "down" } },
+      { t: 0.5, pose: { headTilt: -12, look: 0.3 }, R: { x: 30, y: -398, bend: "down" } },
     ],
   },
   shrug: {
-    frames: 40,
+    frames: 44,
     loop: true,
     keys: [
       {
         t: 0,
-        pose: { shoulderY: -12, headTilt: -8, ...opens },
-        R: { x: 128, y: -392, bend: "down" },
-        L: { x: -128, y: -392, bend: "down" },
+        pose: { ...feet(44, 44), shoulderY: -20, headTilt: -10, ...opens },
+        R: { x: 196, y: -282, bend: "down" },
+        L: { x: -196, y: -282, bend: "down" },
       },
       {
         t: 0.5,
-        pose: { shoulderY: -4, headTilt: -5 },
-        R: { x: 122, y: -378, bend: "down" },
-        L: { x: -122, y: -378, bend: "down" },
+        pose: { shoulderY: -10, headTilt: -6 },
+        R: { x: 186, y: -268, bend: "down" },
+        L: { x: -186, y: -268, bend: "down" },
       },
     ],
   },
   crossArms: {
-    frames: 90,
+    frames: 96,
     loop: true,
     keys: [
-      { t: 0, pose: { ...fists }, R: { x: -44, y: -268, bend: "out" }, L: { x: 44, y: -276, bend: "out" } },
-      { t: 0.5, pose: { bodyY: 3, headTilt: 2 } },
+      { t: 0, pose: { ...feet(44, 40), lean: -3, headTilt: 4, ...fists }, R: { x: -48, y: -272, bend: "out" }, L: { x: 48, y: -282, bend: "out" } },
+      { t: 0.5, pose: { headTilt: 6 } },
     ],
   },
   panic: {
-    frames: 20,
+    frames: 34,
     loop: true,
+    life: 0,
     keys: [
       {
         t: 0,
-        pose: { headTilt: -4, bodyY: -4, ...opens },
-        R: { x: 92, y: -498, bend: "out" },
-        L: { x: -92, y: -498, bend: "out" },
+        pose: { ...feet(30, 30), bodyY: 10, squash: 0.94, lean: -4, headTilt: -4, ...opens },
+        R: { x: 104, y: -370, bend: "out" },
+        L: { x: -104, y: -370, bend: "out" },
       },
-      {
-        t: 0.5,
-        pose: { headTilt: 4, bodyY: 0 },
-        R: { x: 96, y: -488, bend: "out" },
-        L: { x: -96, y: -488, bend: "out" },
-      },
+      { t: 0.3, pose: { footL: [-62, -64], footR: [24, -26], bodyY: -52, squash: 1.05, lean: -8, headTilt: 3 }, ease: "out" },
+      { t: 0.6, pose: { ...feet(30, 30), bodyY: 10, squash: 0.94, lean: -4, headTilt: -4 }, ease: "in" },
+      { t: 0.8, pose: { bodyY: 6, squash: 1, headTilt: 2 }, R: { x: 108, y: -376, bend: "out" }, L: { x: -100, y: -366, bend: "out" } },
     ],
   },
   fistShake: {
-    frames: 16,
+    frames: 12,
     loop: true,
+    life: 0.4,
     keys: [
-      { t: 0, pose: { lean: -3, ...fists }, R: { x: 100, y: -470, bend: "out" }, L: { x: -48, y: -204, bend: "out" } },
-      { t: 0.5, R: { x: 110, y: -446, bend: "out" } },
+      { t: 0, pose: { ...feet(70, 60), bodyY: 24, lean: 7, headTilt: 4, look: 0.15, ...fists }, R: { x: 112, y: -432, bend: "out" }, L: { x: -110, y: -262, bend: "out" } },
+      { t: 0.5, R: { x: 122, y: -448, bend: "out" } },
     ],
   },
   handsOnHips: {
-    frames: 90,
+    frames: 96,
     loop: true,
     keys: [
-      { t: 0, pose: { ...fists }, R: { x: 50, y: -204, bend: "out" }, L: { x: -50, y: -204, bend: "out" } },
-      { t: 0.5, pose: { bodyY: 2, headTilt: 3 } },
+      { t: 0, pose: { ...feet(46, 46), lean: -2, headTilt: 3, ...fists }, R: HIP_R, L: HIP_L },
+      { t: 0.5, pose: { headTilt: 5 } },
     ],
   },
   thumbsUp: {
-    frames: 40,
+    frames: 48,
     loop: true,
     keys: [
-      { t: 0, pose: { handR: "thumbUp", headTilt: 4 }, R: { x: 160, y: -410, bend: "down" } },
-      { t: 0.5, R: { x: 164, y: -424, bend: "down" } },
+      { t: 0, pose: { handR: "thumbUp", handL: "fist", headTilt: 5, look: 0.2 }, R: { x: 156, y: -404, bend: "down" }, L: HIP_L },
+      { t: 0.5, R: { x: 160, y: -418, bend: "down" } },
     ],
   },
   stop: {
-    frames: 60,
+    frames: 64,
     loop: true,
     keys: [
-      { t: 0, pose: { handR: "open", lean: -4 }, R: { x: 172, y: -402, bend: "down" } },
-      { t: 0.5, R: { x: 168, y: -396, bend: "down" } },
+      { t: 0, pose: { ...feet(46, 30), handR: "open", lean: -5, headTilt: -3 }, R: { x: 196, y: -368, bend: "down" } },
+      { t: 0.5, R: { x: 192, y: -362, bend: "down" } },
     ],
   },
 };
 
-const ease = (t: number) => 0.5 - Math.cos(Math.PI * t) / 2;
-const cache = new Map<string, { t: number; pose: Pose }[]>();
+const c1 = 1.5;
+const EASE: Record<Ease, (t: number) => number> = {
+  inOut: (t) => 0.5 - Math.cos(Math.PI * t) / 2,
+  out: (t) => 1 - (1 - t) * (1 - t),
+  in: (t) => t * t,
+  linear: (t) => t,
+  back: (t) => 1 + (c1 + 1) * (t - 1) ** 3 + c1 * (t - 1) ** 2,
+};
+
+type Resolved = { t: number; pose: Pose; ease: Ease };
+const cache = new Map<string, Resolved[]>();
 
 const resolveKeys = (name: ActionName, sw: number) => {
   const id = `${name}:${sw}`;
@@ -224,20 +253,22 @@ const resolveKeys = (name: ActionName, sw: number) => {
   if (hit) return hit;
   const action = ACTIONS[name];
   let merged: Key = { t: 0 };
-  const out = action.keys.map((key) => {
+  const out: Resolved[] = action.keys.map((key) => {
     merged = { ...merged, ...key, pose: { ...merged.pose, ...key.pose } };
     const pose: Pose = { ...BASE, ...merged.pose };
     const shoulderY = DIM.shoulderY + pose.shoulderY;
     if (merged.R) pose.armR = ik({ x: sw, y: shoulderY }, merged.R, DIM.upperArm, DIM.foreArm, merged.R.bend, 1);
     if (merged.L) pose.armL = ik({ x: -sw, y: shoulderY }, merged.L, DIM.upperArm, DIM.foreArm, merged.L.bend, -1);
-    return { t: key.t, pose };
+    return { t: key.t, pose, ease: key.ease ?? "inOut" };
   });
-  if (action.loop && out[out.length - 1].t < 1) out.push({ t: 1, pose: out[0].pose });
+  if (action.loop && out[out.length - 1].t < 1) out.push({ t: 1, pose: out[0].pose, ease: action.keys[0].ease ?? "inOut" });
   cache.set(id, out);
   return out;
 };
 
 export const isProfile = (name: ActionName) => Boolean(ACTIONS[name].profile);
+export const kneeBend = (name: ActionName): Bend => ACTIONS[name].knees ?? "out";
+export const lifeOf = (name: ActionName) => ACTIONS[name].life ?? 1;
 
 export const poseAt = (name: ActionName, frame: number, sw: number): Pose => {
   const action = ACTIONS[name];
@@ -251,5 +282,5 @@ export const poseAt = (name: ActionName, frame: number, sw: number): Pose => {
   const b = keys[Math.min(i + 1, keys.length - 1)];
   const span = b.t - a.t || 1;
   const local = Math.min(1, Math.max(0, (phase - a.t) / span));
-  return lerpPose(a.pose, b.pose, action.linear ? local : ease(local));
+  return lerpPose(a.pose, b.pose, EASE[b.ease](local));
 };

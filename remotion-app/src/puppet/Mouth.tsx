@@ -38,7 +38,7 @@ export const Mouth: React.FC<MouthProps> = ({
   const band = Math.min(15, Math.max(7, open * 0.36));
   const d = `M${-w} ${c} Q0 ${2 * top - c} ${w} ${c} Q0 ${2 * depth - c} ${-w} ${c} Z`;
   return (
-    <g transform={`translate(${x} ${y}) rotate(${tilt})`}>
+    <g transform={`translate(${x} ${y}) rotate(${tilt}) scale(1.18)`}>
       <defs>
         <clipPath id={clip}>
           <path d={d} />

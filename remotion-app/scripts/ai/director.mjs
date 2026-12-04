@@ -70,6 +70,7 @@ const FITS = {
   confused: ["shrug", "think", "talk"],
   determined: ["point", "fistShake", "present"],
   deadpan: ["crossArms", "handsOnHips", "talk"],
+  tired: ["facepalm", "shrug", "talk"],
 };
 
 const vary = (lines) => {
