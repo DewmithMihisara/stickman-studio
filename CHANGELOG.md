@@ -1,5 +1,21 @@
 # Changelog
 
+## v0.4.0 - 2026-12-04
+
+### Added
+- Six side characters that replace the tank-top cast: beginner (hoodie), founder (turtleneck and glasses), skeptic (sweater), investor (blazer and watch), worker (apron and cap) and employee (shirt and tie).
+- Two characters on screen: `with:<character>` walks a guest in next to the boss until `solo`. The guest reacts to the boss, and the AI director can bring one in on its own.
+- Drawn background sets: studio, office, finance, home and city, with floors that recede into the distance. Each scene picks one from its words, or from a `set:<name>` tag.
+- Comic burst behind the character with `burst`, and on its own for shocked, angry or panic outbursts (at most every 8 seconds).
+- `tired` expression.
+- Body language that follows stressed words in the voiceover.
+
+### Changed
+- Puppet rig: legs bend at the knee towards foot targets, joints are rounded, and the face can turn.
+- Moves now wind up, overshoot and settle; the head and forearms trail slightly behind, and the character breathes and shifts weight when idle.
+- Every action is redone from the pose references; walk and run are drawn side-on.
+- Bigger eyes, bolder brows and a larger mouth. Only the boss wears gloves.
+
 ## v0.3.0 - 2026-12-04
 
 ### Added
