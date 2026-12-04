@@ -57,6 +57,8 @@ export type Beat = {
   metaphorImage?: string;
   /** Side character standing next to the boss. */
   guest?: string;
+  /** Comic burst behind the character. */
+  burst: boolean;
   facing: "left" | "right";
   heldProp?: HeldProp;
   signText?: string;
@@ -144,6 +146,8 @@ const chunkSentence = (s: Sentence): { words: Word[]; tags: string[] }[] => {
   return out;
 };
 
+const BURST_GAP_SEC = 8;
+
 export const planBeats = (timeline: Timeline, fps: number, totalFrames: number): Beat[] => {
   const chunks = timeline.sentences
     .flatMap((s, si) => chunkSentence(s).map((c) => ({ ...c, sentence: si })))
@@ -151,6 +155,7 @@ export const planBeats = (timeline: Timeline, fps: number, totalFrames: number):
   const beats: Beat[] = [];
   // a with:<id> tag keeps the guest on screen until solo or another with:
   let taggedGuest: string | undefined;
+  let lastBurst = -Infinity;
   chunks.forEach((chunk, i) => {
     const text = chunk.words.map((w) => w.text).join(" ");
     const lower = text.toLowerCase();
@@ -228,6 +233,11 @@ export const planBeats = (timeline: Timeline, fps: number, totalFrames: number):
     const running = pose === "running" || action === "run" || action === "walk";
     const guest = running ? undefined : (taggedGuest ?? line?.guest ?? undefined);
 
+    const startSec = i === 0 ? 0 : chunk.words[0].start;
+    const big = shake && (expression === "shocked" || expression === "angry" || expression === "panic");
+    const burst = tags.includes("burst") || (big && startSec - lastBurst >= BURST_GAP_SEC);
+    if (burst) lastBurst = startSec;
+
     const prev = beats[beats.length - 1];
     if (!pose) {
       pose = IDLE_POSES[i % IDLE_POSES.length];
@@ -244,7 +254,6 @@ export const planBeats = (timeline: Timeline, fps: number, totalFrames: number):
     const facing: "left" | "right" =
       running || guest ? "right" : side > 0 ? "left" : side < 0 ? "right" : i % 2 ? "left" : "right";
 
-    const startSec = i === 0 ? 0 : chunk.words[0].start;
     beats.push({
       index: i,
       sentence: chunk.sentence,
@@ -257,6 +266,7 @@ export const planBeats = (timeline: Timeline, fps: number, totalFrames: number):
       metaphor,
       metaphorImage: metaphor ? line?.image : undefined,
       guest,
+      burst,
       expression,
       facing,
       heldProp: held,
