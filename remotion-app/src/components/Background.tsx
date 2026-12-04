@@ -2,6 +2,7 @@ import React from "react";
 import { AbsoluteFill, Img, spring, staticFile, useCurrentFrame, useVideoConfig } from "remotion";
 import { Beat, beatAt } from "../lib/planBeats";
 import { CELL, Theme } from "../lib/themes";
+import { SetName, SetScene } from "./Sets";
 
 export const GROUND_Y = 1420;
 
@@ -42,11 +43,12 @@ const Shadow: React.FC<{ x: number }> = ({ x }) => (
   />
 );
 
-export const Background: React.FC<{ beats: Beat[]; theme: Theme; image?: string; sceneStart?: number }> = ({
+export const Background: React.FC<{ beats: Beat[]; theme: Theme; image?: string; sceneStart?: number; set?: SetName }> = ({
   beats,
   theme,
   image,
   sceneStart = 0,
+  set,
 }) => {
   const frame = useCurrentFrame();
   const { fps } = useVideoConfig();
@@ -75,6 +77,7 @@ export const Background: React.FC<{ beats: Beat[]; theme: Theme; image?: string;
             : "radial-gradient(ellipse at 50% 45%, rgba(255,255,255,0.35), rgba(255,255,255,0) 60%, rgba(80,60,30,0.10))",
         }}
       />
+      {set ? <SetScene set={set} dark={theme.dark} age={frame - sceneStart} /> : null}
       {running
         ? [0, 1, 2, 3, 4].map((k) => {
             const len = 160 + (k % 3) * 70;
