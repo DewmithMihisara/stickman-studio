@@ -46,8 +46,8 @@ export const ExpressionSheet: React.FC<{ castId: string; mouthOpen: number }> = 
   return (
     <Paper>
       {EXPRESSIONS.map((e, i) => (
-        <Cell key={e} w={360} h={480} label={e}>
-          <Puppet cast={cast} expression={e} action="idle" frame={20} height={430} mouthOpen={mouthOpen} blinkSeed={i} />
+        <Cell key={e} w={360} h={384} label={e}>
+          <Puppet cast={cast} expression={e} action="idle" frame={20} height={340} mouthOpen={mouthOpen} blinkSeed={i} />
         </Cell>
       ))}
     </Paper>
