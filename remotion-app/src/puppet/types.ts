@@ -43,16 +43,23 @@ export type HandShape = "relaxed" | "fist" | "open" | "point" | "thumbUp";
 /** [upper, lower] angles in degrees: 0 = down, 90 = right, 180 = up. */
 export type Limb = [number, number];
 
+/** Foot target [x, y] in body space; y = 0 is the ground, negative is up. */
+export type Foot = [number, number];
+
 export type Pose = {
   lean: number;
   bodyX: number;
   bodyY: number;
+  /** Torso height scale around the hips. */
+  squash: number;
   shoulderY: number;
   headTilt: number;
+  /** Face turn, -1..1 (0 = front). */
+  look: number;
   armL: Limb;
   armR: Limb;
-  legL: Limb;
-  legR: Limb;
+  footL: Foot;
+  footR: Foot;
   handL: HandShape;
   handR: HandShape;
 };
