@@ -19,6 +19,7 @@ import { Transition } from "./components/Transition";
 import { planScenes, sceneAt } from "./lib/planScenes";
 import { planSfx } from "./lib/planSfx";
 import { Pose } from "./components/Stickman";
+import { accentAt, accentTimes } from "./lib/accent";
 import { mouthAt } from "./lib/lipSync";
 import { CAST } from "./puppet/cast";
 import { HeadExtras, HeldExtra } from "./puppet/Extras";
@@ -49,7 +50,12 @@ const actionFor = (beat: Beat | undefined, speaking: boolean): ActionName | unde
   return a === "talk" && !speaking ? "idle" : a;
 };
 
-const Character: React.FC<{ beats: Beat[]; timeline: Timeline; words: Word[] }> = ({ beats, timeline, words }) => {
+const Character: React.FC<{ beats: Beat[]; timeline: Timeline; words: Word[]; accents: number[] }> = ({
+  beats,
+  timeline,
+  words,
+  accents,
+}) => {
   const frame = useCurrentFrame();
   const { fps } = useVideoConfig();
   const i = beatAt(beats, frame);
@@ -79,7 +85,8 @@ const Character: React.FC<{ beats: Beat[]; timeline: Timeline; words: Word[] }> 
         cast={CAST_MEMBER}
         action={actionFor(beat, speaking)}
         fromAction={actionFor(prev, speaking)}
-        blend={prev ? Math.min(1, s) : 1}
+        since={prev ? local : undefined}
+        accent={speaking ? accentAt(accents, frame / fps) : 0}
         expression={beat.expression}
         mouthOpen={mouthAt(timeline, words, frame, fps)}
         facing={beat.facing}
@@ -138,6 +145,7 @@ export const MainVideo: React.FC<{ timeline: Timeline }> = ({ timeline }) => {
     [beats, scenes],
   );
   const words = useMemo(() => timeline.sentences.flatMap((s) => s.words), [timeline]);
+  const accents = useMemo(() => accentTimes(words), [words]);
 
   return (
     <AbsoluteFill style={{ backgroundColor: theme.bg }}>
@@ -155,7 +163,7 @@ export const MainVideo: React.FC<{ timeline: Timeline }> = ({ timeline }) => {
             </Sequence>
           ) : null,
         )}
-        <Character beats={beats} timeline={timeline} words={words} />
+        <Character beats={beats} timeline={timeline} words={words} accents={accents} />
         {beats.map((beat) => {
           const slots = popSlots(beat);
           return (
