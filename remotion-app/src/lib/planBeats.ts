@@ -97,6 +97,8 @@ const RULES: Rule[] = [
   { re: /\b(coffee|latte)\b/, held: "coffee" },
   { re: /\b(phone|app|apps|subscriptions?|online|scroll|scrolling|social)\b/, held: "phone" },
   { re: /\$|\b(money|cash|dollars?|pay|paid|savings?|cents?|price|cost|buy|bought|spend|spent|budget)\b/, held: "money", pops: ["coin", "moneyStack"] },
+  { re: /\b(fortune|millions?|billions?|trillions?|wealth)\b/, pops: ["moneyStack"] },
+  { re: /\b(power|electricity|energy|grid|electric)\b/, pops: ["lightning"] },
   { re: /\b(grow|growth|increase|profit|invest|investing|double)\b/, pops: ["chartUp"] },
   { re: /\b(time|year|years|day|daily|minutes?|hours?|late|forever|week|month)\b/, pops: ["clock"] },
   { re: /\b(danger|risk|crash|disaster|bomb|trap)\b/, pops: ["bomb"], shake: true },
