@@ -1,4 +1,4 @@
-import { CastMember } from "./types";
+import type { CastMember } from "./types";
 
 export const CAST: Record<string, CastMember> = {
   boss: {
@@ -39,3 +39,4 @@ export const CAST: Record<string, CastMember> = {
 };
 
 export const CAST_IDS = Object.keys(CAST);
+export const GUEST_IDS = CAST_IDS.filter((id) => id !== "boss");
