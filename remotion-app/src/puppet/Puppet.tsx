@@ -1,10 +1,11 @@
 import React from "react";
 import { useCurrentFrame } from "remotion";
 import { isProfile, kneeBend, lifeOf, poseAt } from "./actions";
-import { Shoe, Stick, SuitTorso, TankTorso, Tube } from "./Body";
+import { Shoe, Tube } from "./Body";
 import { Face } from "./Face";
 import { Hand } from "./Hand";
 import { Head } from "./Head";
+import { Cap, Glasses, Torso } from "./Outfits";
 import { DIM, ik, lerpPose, Pt, shoulderWidth, step } from "./rig";
 import { ActionName, CastMember, Expression, INK, Pose } from "./types";
 
@@ -80,7 +81,9 @@ export const Puppet: React.FC<PuppetProps> = ({
   const current = useCurrentFrame();
   const f = frame ?? current;
   const { outfit } = cast;
-  const suit = outfit.kind === "suit";
+  const cuffs = outfit.top === "suit" || outfit.top === "blazer";
+  const sleeve = outfit.sleeve ?? outfit.color;
+  const extras = outfit.extras ?? [];
   const sw = shoulderWidth(outfit);
 
   const b = since === undefined ? blend : transitionCurve(since);
@@ -141,7 +144,7 @@ export const Puppet: React.FC<PuppetProps> = ({
   });
 
   const headR = DIM.headR * DIM.headScale;
-  const headY = suit ? shoulderY - headR + 6 : shoulderY - headR - 18;
+  const headY = shoulderY - headR + 6;
   const profile = side3 > 0.5;
   const sx = (1 + (1 - pose.squash) * 0.6) * (1 - side3 * 0.22);
   const look = Math.max(-1, Math.min(1, pose.look));
@@ -149,9 +152,9 @@ export const Puppet: React.FC<PuppetProps> = ({
   // far arm first so it can sit behind the torso in side view
   const armViews = arms.map((arm) => (
     <g key={arm.side}>
-      {suit ? <Tube pts={arm.pts} width={38} color={outfit.jacket} /> : <Stick pts={arm.pts} />}
+      <Tube pts={arm.pts} width={38} color={sleeve} />
       <g transform={handTransform(arm.hand, arm.angle, arm.side)}>
-        <Hand shape={arm.shape} cuff={suit} />
+        <Hand shape={arm.shape} cuff={cuffs} bare={!outfit.gloves} watch={arm.side < 0 && extras.includes("watch")} />
       </g>
       {arm.side > 0 && holding ? <g transform={`translate(${arm.hand.x} ${arm.hand.y})`}>{holding}</g> : null}
     </g>
@@ -161,33 +164,24 @@ export const Puppet: React.FC<PuppetProps> = ({
     <svg viewBox={`${x} ${y} ${w} ${h}`} width={(height * w) / h} height={height} style={{ overflow: "visible", ...style }}>
       <g transform={facing === "left" ? "scale(-1 1)" : undefined}>
         <ellipse cx={pose.bodyX * 0.5} cy={8} rx={110 - Math.max(0, -pose.bodyY) * 0.2} ry={14} fill={INK} opacity={0.12} />
-        {legs.map((leg) =>
-          suit ? (
-            <Tube key={leg.side} pts={leg.pts} width={42} color={outfit.trousers} />
-          ) : (
-            <Stick key={leg.side} pts={leg.pts} />
-          ),
-        )}
         {legs.map((leg) => (
-          <Shoe key={leg.side} at={leg.foot} tilt={profile ? -leg.shin * 0.4 : -leg.shin * 0.25} dir={profile ? 1 : leg.side} />
+          <Tube key={leg.side} pts={leg.pts} width={42} color={outfit.trousers} />
+        ))}
+        {legs.map((leg) => (
+          <Shoe key={leg.side} at={leg.foot} tilt={profile ? -leg.shin * 0.4 : -leg.shin * 0.25} dir={profile ? 1 : leg.side} kind={outfit.shoes} color={outfit.color} />
         ))}
         <g
           transform={`translate(${pose.bodyX} ${pose.bodyY}) rotate(${pose.lean} 0 ${DIM.hipY}) translate(0 ${DIM.hipY}) scale(${sx} ${pose.squash}) translate(0 ${-DIM.hipY})`}
         >
           {profile ? armViews.slice(0, 1) : null}
-          {suit ? (
-            <SuitTorso top={shoulderY} hip={DIM.hipY} sw={sw} jacket={outfit.jacket} tie={outfit.tie} />
-          ) : (
-            <>
-              <path d={`M0 ${headY + headR - 6} L0 ${shoulderY + 4}`} stroke={INK} strokeWidth={12} strokeLinecap="round" />
-              <TankTorso top={shoulderY} hip={DIM.hipY} sw={sw} shirt={outfit.shirt} stripe={outfit.stripe} />
-            </>
-          )}
+          <Torso outfit={outfit} top={shoulderY} hip={DIM.hipY} sw={sw} />
           <g transform={`translate(0 ${headY}) rotate(${pose.headTilt} 0 ${headR}) scale(${DIM.headScale})`}>
             <Head>
               <g transform={`translate(${look * 26} 0) scale(${1 - Math.abs(look) * 0.14} 1)`}>
                 <Face expression={expression} open={mouthOpen} blink={blink} />
+                {extras.includes("glasses") ? <Glasses /> : null}
               </g>
+              {outfit.cap ? <Cap color={outfit.cap} /> : null}
             </Head>
             {headFx}
           </g>
