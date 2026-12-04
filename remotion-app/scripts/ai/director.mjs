@@ -4,6 +4,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { ACTIONS, EXPRESSIONS } from "../../src/puppet/types.ts";
 import { HELD_PROPS, POP_KINDS } from "../../src/lib/vocab.ts";
+import { GUEST_IDS } from "../../src/puppet/cast.ts";
 
 const URL = process.env.OLLAMA_URL || "http://127.0.0.1:11434";
 export const MODEL = process.env.OLLAMA_MODEL || "qwen2.5:7b";
@@ -17,6 +18,7 @@ For each line:
 - held: an object the character holds that fits this line, or "none". Most lines use "none".
 - pops: 0-2 small icons for this line.
 - metaphor: a concrete object (2-5 words) that pictures THIS line's idea, or "" if nothing fits. Never reuse a metaphor. About every second line gets one; it is drawn big next to the character.
+- guest: a second character who stands next to the stickman when THIS line is about that kind of person: beginner (a newbie or everyday person), founder (a tech startup founder), skeptic (a critic or doubter), investor (a rich investor or client), worker (a shop or service worker), employee (a tired office worker). Otherwise "none". Most lines use "none".
 Then split the video into 3-5 scenes. start is the line number where the scene begins (the first is 0).
 setting is a real place (3-8 words) where this part of the story happens. No people, no text, no abstract ideas.
 Example for an unrelated video about sleep: mood "tired", action "facepalm", expression "sad", metaphor "phone glowing at midnight", setting "dark bedroom with a window".`;
@@ -38,8 +40,9 @@ const schema = (n) => ({
           held: { type: "string", enum: ["none", ...HELD_PROPS] },
           pops: { type: "array", items: { type: "string", enum: [...POP_KINDS] } },
           metaphor: { type: "string" },
+          guest: { type: "string", enum: ["none", ...GUEST_IDS] },
         },
-        required: ["text", "mood", "action", "expression", "held", "pops", "metaphor"],
+        required: ["text", "mood", "action", "expression", "held", "pops", "metaphor", "guest"],
       },
     },
     scenes: {
@@ -92,6 +95,7 @@ export const clean = (raw, n) => {
       held: pick(l.held, HELD_PROPS, null),
       pops: (Array.isArray(l.pops) ? l.pops : []).filter((p) => POP_KINDS.includes(p)).slice(0, 2),
       metaphor: typeof l.metaphor === "string" ? l.metaphor.trim().slice(0, 60) : "",
+      guest: pick(l.guest, GUEST_IDS, null),
     };
   });
   const scenes = (Array.isArray(raw?.scenes) ? raw.scenes : [])
