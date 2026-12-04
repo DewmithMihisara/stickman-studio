@@ -98,6 +98,8 @@ Put tags at the start of a sentence to override what the planner picks:
 - **Effects:** `sweat`, `steam`, `lightbulb`, `question`
 - **Second character:** `with:beginner`, `with:founder`, `with:skeptic`, `with:investor`, `with:worker` or `with:employee` walks that character in next to the boss. They stay until `solo` or another `with:` tag. The AI director can also bring one in when a line is about that kind of person.
 - **Scenes:** `scene` starts a new scene. `paper`, `sky`, `mint`, `peach` or `dark` also picks its background.
+- **Sets:** `set:studio`, `set:office`, `set:finance`, `set:home` or `set:city` picks the room drawn behind the character. Without a tag, the set comes from words in the scene, and the same set never shows more than twice in a row.
+- **Burst:** `burst` puts colourful comic rays behind the character. Shocked, angry and panic exclamations get one on their own, at most every 8 seconds.
 
 Without tags, the scene changes at a sentence break at most every 6 seconds, using a wipe or an iris transition.
 
