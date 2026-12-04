@@ -13,6 +13,7 @@ import { loadFont as loadMarker } from "@remotion/google-fonts/PermanentMarker";
 import { Background, GROUND_Y } from "./components/Background";
 import { Camera } from "./components/Camera";
 import { Captions } from "./components/Captions";
+import { Burst } from "./components/Sets";
 import { ImagePop, PopProp } from "./components/CartoonProps";
 import { SfxTrack } from "./components/SfxTrack";
 import { Transition } from "./components/Transition";
@@ -165,6 +166,8 @@ const Guest: React.FC<{ beats: Beat[] }> = ({ beats }) => {
   );
 };
 
+const BurstAt: React.FC<{ x: number }> = ({ x }) => <Burst age={useCurrentFrame()} x={x} />;
+
 const MUSIC_FULL = 0.18;
 const MUSIC_DUCKED = 0.07;
 
@@ -213,7 +216,19 @@ export const MainVideo: React.FC<{ timeline: Timeline }> = ({ timeline }) => {
   return (
     <AbsoluteFill style={{ backgroundColor: theme.bg }}>
       <Camera beats={beats}>
-        <Background beats={beats} theme={theme} image={scene.image} sceneStart={scene.startFrame} />
+        <Background beats={beats} theme={theme} image={scene.image} sceneStart={scene.startFrame} set={scene.set} />
+        {beats.map((beat) =>
+          beat.burst ? (
+            <Sequence
+              key={`b${beat.index}`}
+              from={beat.startFrame}
+              durationInFrames={Math.max(1, beat.endFrame - beat.startFrame)}
+              layout="none"
+            >
+              <BurstAt x={beat.x} />
+            </Sequence>
+          ) : null,
+        )}
         {beats.map((beat) =>
           beat.metaphorImage ? (
             <Sequence
