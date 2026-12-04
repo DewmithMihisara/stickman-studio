@@ -85,15 +85,21 @@ Put tags at the start of a sentence to override what the planner picks:
 [prop:coffee] You buy coffee every day.
 [sign:BUY_NOW] Grab it today.
 [shake] Boom.
+[with:skeptic] Critics say it will never work.
+[solo] But here's the thing.
 ```
 
-- **Expressions:** `neutral`, `smug`, `shocked`, `thinking`, `angry`
+- **Expressions:** `neutral`, `happy`, `smug`, `shocked`, `panic`, `thinking`, `angry`, `sad`, `laughing`, `confused`, `determined`, `deadpan`, `tired`
+- **Actions:** `talk`, `point`, `present`, `wave`, `walk`, `run`, `jump`, `celebrate`, `facepalm`, `think`, `shrug`, `crossArms`, `panic`, `fistShake`, `handsOnHips`, `thumbsUp`, `stop`
 - **Poses:** `idle`, `pointing`, `shrugging`, `running`, `armsUp`
 - **Held props:** `phone`, `coffee`, `money`, `briefcase`, `sign`
 - **Pop props:** `coin`, `moneyStack`, `clock`, `chartUp`, `chartDown`, `lightning`, `heart`, `check`, `cross`, `exclaim`, `question`, `trophy`, `fire`, `bomb`
 - **Accessories:** `topHat`, `cap`, `glasses`, `sunglasses`, `tie`, `crown`
 - **Effects:** `sweat`, `steam`, `lightbulb`, `question`
+- **Second character:** `with:beginner`, `with:founder`, `with:skeptic`, `with:investor`, `with:worker` or `with:employee` walks that character in next to the boss. They stay until `solo` or another `with:` tag. The AI director can also bring one in when a line is about that kind of person.
 - **Scenes:** `scene` starts a new scene. `paper`, `sky`, `mint`, `peach` or `dark` also picks its background.
+- **Sets:** `set:studio`, `set:office`, `set:finance`, `set:home` or `set:city` picks the room drawn behind the character. Without a tag, the set comes from words in the scene, and the same set never shows more than twice in a row.
+- **Burst:** `burst` puts colourful comic rays behind the character. Shocked, angry and panic exclamations get one on their own, at most every 8 seconds.
 
 Without tags, the scene changes at a sentence break at most every 6 seconds, using a wipe or an iris transition.
 

@@ -1,5 +1,5 @@
 import { useId } from "react";
-import { Limb, Outfit, Pose } from "./types";
+import { Foot, Limb, Outfit, Pose } from "./types";
 
 export const DIM = {
   headR: 95,
@@ -13,7 +13,7 @@ export const DIM = {
   shin: 97,
 };
 
-export const shoulderWidth = (outfit: Outfit) => (outfit.kind === "suit" ? 72 : 34);
+export const shoulderWidth = (outfit: Outfit) => (outfit.top === "suit" || outfit.top === "blazer" ? 72 : 66);
 
 export type Pt = { x: number; y: number };
 
@@ -26,7 +26,7 @@ export const step = (p: Pt, angle: number, len: number): Pt => ({
 
 export const angleTo = (a: Pt, b: Pt) => Math.atan2(b.x - a.x, b.y - a.y) / RAD;
 
-export type Bend = "out" | "in" | "down" | "up";
+export type Bend = "out" | "in" | "down" | "up" | "fwd";
 
 /** Two-bone IK: limb angles that put the hand on target. */
 export const ik = (root: Pt, target: Pt, a: number, b: number, bend: Bend, side: -1 | 1): Limb => {
@@ -44,6 +44,7 @@ export const ik = (root: Pt, target: Pt, a: number, b: number, bend: Bend, side:
     if (bend === "out") return elbow.x * side;
     if (bend === "in") return -elbow.x * side;
     if (bend === "down") return elbow.y;
+    if (bend === "fwd") return elbow.x;
     return -elbow.y;
   };
   return score(options[0]) >= score(options[1]) ? options[0].limb : options[1].limb;
@@ -55,19 +56,31 @@ const lerpAngle = (a: number, b: number, t: number) => {
   return a + d * t;
 };
 const lerpLimb = (a: Limb, b: Limb, t: number): Limb => [lerpAngle(a[0], b[0], t), lerpAngle(a[1], b[1], t)];
+const lerpFoot = (a: Foot, b: Foot, t: number): Foot => [lerp(a[0], b[0], t), lerp(a[1], b[1], t)];
 
 export const lerpPose = (a: Pose, b: Pose, t: number): Pose => ({
   lean: lerp(a.lean, b.lean, t),
   bodyX: lerp(a.bodyX, b.bodyX, t),
   bodyY: lerp(a.bodyY, b.bodyY, t),
+  squash: lerp(a.squash, b.squash, t),
+  look: lerp(a.look, b.look, t),
   shoulderY: lerp(a.shoulderY, b.shoulderY, t),
   headTilt: lerp(a.headTilt, b.headTilt, t),
   armL: lerpLimb(a.armL, b.armL, t),
   armR: lerpLimb(a.armR, b.armR, t),
-  legL: lerpLimb(a.legL, b.legL, t),
-  legR: lerpLimb(a.legR, b.legR, t),
-  handL: t < 0.5 ? a.handL : b.handL,
-  handR: t < 0.5 ? a.handR : b.handR,
+  footL: lerpFoot(a.footL, b.footL, t),
+  footR: lerpFoot(a.footR, b.footR, t),
+  handL: t < 0.4 ? a.handL : b.handL,
+  handR: t < 0.4 ? a.handR : b.handR,
 });
 
 export const useSvgId = (prefix: string) => `${prefix}-${useId().replace(/[^a-zA-Z0-9_-]/g, "")}`;
+
+/** Path through a joint with a rounded, rubbery bend. */
+export const softLimb = ([a, j, b]: Pt[], round = 0.5) => {
+  const k1 = Math.min(round, 46 / (Math.hypot(a.x - j.x, a.y - j.y) || 1));
+  const k2 = Math.min(round, 46 / (Math.hypot(b.x - j.x, b.y - j.y) || 1));
+  const p1 = { x: j.x + (a.x - j.x) * k1, y: j.y + (a.y - j.y) * k1 };
+  const p2 = { x: j.x + (b.x - j.x) * k2, y: j.y + (b.y - j.y) * k2 };
+  return `M${a.x} ${a.y} L${p1.x} ${p1.y} Q${j.x} ${j.y} ${p2.x} ${p2.y} L${b.x} ${b.y}`;
+};

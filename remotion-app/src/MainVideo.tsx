@@ -13,17 +13,19 @@ import { loadFont as loadMarker } from "@remotion/google-fonts/PermanentMarker";
 import { Background, GROUND_Y } from "./components/Background";
 import { Camera } from "./components/Camera";
 import { Captions } from "./components/Captions";
+import { Burst } from "./components/Sets";
 import { ImagePop, PopProp } from "./components/CartoonProps";
 import { SfxTrack } from "./components/SfxTrack";
 import { Transition } from "./components/Transition";
 import { planScenes, sceneAt } from "./lib/planScenes";
 import { planSfx } from "./lib/planSfx";
 import { Pose } from "./components/Stickman";
+import { accentAt, accentTimes } from "./lib/accent";
 import { mouthAt } from "./lib/lipSync";
 import { CAST } from "./puppet/cast";
 import { HeadExtras, HeldExtra } from "./puppet/Extras";
 import { Puppet, PUPPET_VIEWBOX } from "./puppet/Puppet";
-import { ActionName } from "./puppet/types";
+import { ActionName, Expression } from "./puppet/types";
 import { Beat, beatAt, planBeats, Timeline, Word } from "./lib/planBeats";
 
 loadFont("normal", { weights: ["900"], subsets: ["latin"] });
@@ -49,7 +51,12 @@ const actionFor = (beat: Beat | undefined, speaking: boolean): ActionName | unde
   return a === "talk" && !speaking ? "idle" : a;
 };
 
-const Character: React.FC<{ beats: Beat[]; timeline: Timeline; words: Word[] }> = ({ beats, timeline, words }) => {
+const Character: React.FC<{ beats: Beat[]; timeline: Timeline; words: Word[]; accents: number[] }> = ({
+  beats,
+  timeline,
+  words,
+  accents,
+}) => {
   const frame = useCurrentFrame();
   const { fps } = useVideoConfig();
   const i = beatAt(beats, frame);
@@ -62,6 +69,9 @@ const Character: React.FC<{ beats: Beat[]; timeline: Timeline; words: Word[] }> 
   const squash = spring({ frame: local, fps, config: { damping: 7, stiffness: 260 } });
   const sy = prev ? 0.9 + 0.1 * squash : 1;
   const sx = prev ? 1.06 - 0.06 * squash : 1;
+  // shrink a little while sharing the frame with a guest
+  const duo = (b?: Beat) => (b?.guest ? DUO_SCALE : 1);
+  const size = duo(prev ?? beat) + (duo(beat) - duo(prev ?? beat)) * s;
   const speaking = isSpeaking(timeline, frame / fps);
   const mirrored = beat.facing === "left";
 
@@ -72,14 +82,15 @@ const Character: React.FC<{ beats: Beat[]; timeline: Timeline; words: Word[] }> 
         left: x - CHAR_CX,
         top: GROUND_Y - CHAR_FEET,
         transformOrigin: `${CHAR_CX}px ${CHAR_FEET}px`,
-        transform: `scale(${sx}, ${sy})`,
+        transform: `scale(${sx * size}, ${sy * size})`,
       }}
     >
       <Puppet
         cast={CAST_MEMBER}
         action={actionFor(beat, speaking)}
         fromAction={actionFor(prev, speaking)}
-        blend={prev ? Math.min(1, s) : 1}
+        since={prev ? local : undefined}
+        accent={speaking ? accentAt(accents, frame / fps) : 0}
         expression={beat.expression}
         mouthOpen={mouthAt(timeline, words, frame, fps)}
         facing={beat.facing}
@@ -94,6 +105,68 @@ const Character: React.FC<{ beats: Beat[]; timeline: Timeline; words: Word[] }> 
     </div>
   );
 };
+
+const GUEST_X = 790;
+const DUO_SCALE = 0.86;
+const WALK_FRAMES = 14;
+const GUEST_LOOK: Record<string, { action: ActionName; expression: Expression }> = {
+  beginner: { action: "idle", expression: "neutral" },
+  founder: { action: "think", expression: "smug" },
+  skeptic: { action: "crossArms", expression: "deadpan" },
+  investor: { action: "handsOnHips", expression: "smug" },
+  worker: { action: "idle", expression: "happy" },
+  employee: { action: "idle", expression: "tired" },
+};
+
+// guest reacts to big emotions, otherwise keeps their own look
+const guestReaction = (id: string, main: Expression): { action: ActionName; expression: Expression } => {
+  const base = GUEST_LOOK[id] ?? GUEST_LOOK.beginner;
+  if (main === "shocked" || main === "panic") return { action: "panic", expression: "shocked" };
+  if (main === "happy" || main === "laughing") return { action: "thumbsUp", expression: "happy" };
+  if (main === "angry") return { action: base.action, expression: "sad" };
+  return base;
+};
+
+const Guest: React.FC<{ beats: Beat[] }> = ({ beats }) => {
+  const frame = useCurrentFrame();
+  const i = beatAt(beats, frame);
+  const id = beats[i]?.guest;
+  if (!id || !CAST[id]) return null;
+  let first = i;
+  while (first > 0 && beats[first - 1].guest === id) first--;
+  let last = i;
+  while (last < beats.length - 1 && beats[last + 1].guest === id) last++;
+  const enter = beats[first].startFrame;
+  const leave = last < beats.length - 1 ? beats[last + 1].startFrame : Infinity;
+  const inT = frame - enter;
+  const outT = frame - (leave - WALK_FRAMES);
+  const walking = inT < WALK_FRAMES || outT >= 0;
+  const x = inT < WALK_FRAMES
+    ? GUEST_X + (1 - inT / WALK_FRAMES) * 520
+    : outT >= 0
+      ? GUEST_X + (outT / WALK_FRAMES) * 520
+      : GUEST_X;
+  const react = guestReaction(id, beats[i].expression);
+  const prevReact = i > first ? guestReaction(id, beats[i - 1].expression) : null;
+  const since = Math.min(inT - WALK_FRAMES, frame - beats[i].startFrame);
+
+  return (
+    <div style={{ position: "absolute", left: x - CHAR_CX * DUO_SCALE, top: GROUND_Y - CHAR_FEET * DUO_SCALE }}>
+      <Puppet
+        cast={CAST[id]}
+        action={walking ? "walk" : react.action}
+        fromAction={walking ? undefined : inT - WALK_FRAMES < frame - beats[i].startFrame ? "walk" : prevReact?.action}
+        since={walking ? undefined : since}
+        expression={react.expression}
+        facing={outT >= 0 ? "right" : "left"}
+        height={CHAR_H * DUO_SCALE}
+        blinkSeed={7}
+      />
+    </div>
+  );
+};
+
+const BurstAt: React.FC<{ x: number }> = ({ x }) => <Burst age={useCurrentFrame()} x={x} />;
 
 const MUSIC_FULL = 0.18;
 const MUSIC_DUCKED = 0.07;
@@ -138,11 +211,24 @@ export const MainVideo: React.FC<{ timeline: Timeline }> = ({ timeline }) => {
     [beats, scenes],
   );
   const words = useMemo(() => timeline.sentences.flatMap((s) => s.words), [timeline]);
+  const accents = useMemo(() => accentTimes(words), [words]);
 
   return (
     <AbsoluteFill style={{ backgroundColor: theme.bg }}>
       <Camera beats={beats}>
-        <Background beats={beats} theme={theme} image={scene.image} sceneStart={scene.startFrame} />
+        <Background beats={beats} theme={theme} image={scene.image} sceneStart={scene.startFrame} set={scene.set} />
+        {beats.map((beat) =>
+          beat.burst ? (
+            <Sequence
+              key={`b${beat.index}`}
+              from={beat.startFrame}
+              durationInFrames={Math.max(1, beat.endFrame - beat.startFrame)}
+              layout="none"
+            >
+              <BurstAt x={beat.x} />
+            </Sequence>
+          ) : null,
+        )}
         {beats.map((beat) =>
           beat.metaphorImage ? (
             <Sequence
@@ -155,7 +241,8 @@ export const MainVideo: React.FC<{ timeline: Timeline }> = ({ timeline }) => {
             </Sequence>
           ) : null,
         )}
-        <Character beats={beats} timeline={timeline} words={words} />
+        <Guest beats={beats} />
+        <Character beats={beats} timeline={timeline} words={words} accents={accents} />
         {beats.map((beat) => {
           const slots = popSlots(beat);
           return (
