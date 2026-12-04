@@ -13,6 +13,7 @@ export const EXPRESSIONS = [
   "confused",
   "determined",
   "deadpan",
+  "tired",
 ] as const;
 export type Expression = (typeof EXPRESSIONS)[number];
 
