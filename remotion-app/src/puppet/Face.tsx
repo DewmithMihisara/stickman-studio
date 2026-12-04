@@ -9,13 +9,13 @@ const line = {
   strokeLinejoin: "round" as const,
 };
 
-const Brow: React.FC<{ d: string; w?: number }> = ({ d, w = 9 }) => <path d={d} {...line} strokeWidth={w} />;
+const Brow: React.FC<{ d: string; w?: number }> = ({ d, w = 11 }) => <path d={d} {...line} strokeWidth={w} />;
 
 const Dot: React.FC<{ x: number; y: number; rx?: number; ry?: number; blink: number }> = ({
   x,
   y,
-  rx = 8,
-  ry = 11,
+  rx = 10,
+  ry = 15,
   blink,
 }) => <ellipse cx={x} cy={y} rx={rx} ry={Math.max(1.5, ry * (1 - blink))} fill={INK} />;
 
@@ -98,7 +98,7 @@ export const Face: React.FC<FaceProps> = ({ expression, open = 0, blink = 0 }) =
           <Dot x={34} y={-8} rx={8} ry={9} {...eye} />
           <Lid x={-32} y={-13} w={16} tilt={-1} />
           <Lid x={34} y={-15} w={15} tilt={1} />
-          <Mouth x={4} y={26} w={54} top={-2} depth={24 + talk * 10} tilt={-10} teeth bottomTeeth={talk < 0.3} tongue={talk > 0.3} />
+          <Mouth x={4} y={26} w={44} top={-2} depth={24 + talk * 10} tilt={-10} teeth bottomTeeth={talk < 0.3} tongue={talk > 0.3} />
           <path d="M52 8 Q62 18 56 30" {...line} strokeWidth={4} />
           <path d="M-14 66 Q2 72 18 66" {...line} strokeWidth={4} opacity={0.6} />
         </g>
@@ -205,6 +205,22 @@ export const Face: React.FC<FaceProps> = ({ expression, open = 0, blink = 0 }) =
           <Lid x={-30} y={-18} w={14} tilt={2} />
           <Lid x={30} y={-18} w={14} tilt={-2} />
           <Mouth y={34} w={32} top={2} corner={-2} depth={14 + talk * 8} teeth bottomTeeth />
+        </g>
+      );
+    case "tired":
+      return (
+        <g>
+          <Brow d="M-54 -30 Q-36 -40 -14 -36" w={9} />
+          <Brow d="M14 -36 Q36 -40 54 -30" w={9} />
+          <path d="M-46 -4 Q-30 8 -14 -4 Z" fill={INK} />
+          <path d="M14 -4 Q30 8 46 -4 Z" fill={INK} />
+          <path d="M-50 -6 Q-30 -14 -10 -6 M10 -6 Q30 -14 50 -6" {...line} strokeWidth={7} />
+          <path d="M-52 -4 l-7 3 M52 -4 l7 3" {...line} strokeWidth={3.5} />
+          {talking ? (
+            <Mouth y={40} w={12 + talk * 6} top={-4} depth={8 + talk * 12} />
+          ) : (
+            <ellipse cx={0} cy={44} rx={8} ry={10} fill="#1b1b1b" stroke={INK} strokeWidth={5} />
+          )}
         </g>
       );
     case "deadpan":
