@@ -1,5 +1,15 @@
 # Changelog
 
+## v0.4.1 - 2026-12-04
+
+### Fixed
+- Videos now follow the story more closely. The AI director plans 5 lines at a time with the whole script as context, instead of all lines at once.
+- Pictures show the real thing a line talks about (chips, servers, a power plant) instead of loose metaphors, and logos are skipped.
+- Pop icons only appear when the line says a matching word, so lightning and clocks no longer show up on almost every line.
+- Expressions follow the mood of each line; problems read as shocked or worried rather than angry.
+- A second character walks in when a line mentions a group such as critics, investors, competitors or people.
+- Without the AI director, power words get a lightning pop and big money words get a money stack.
+
 ## v0.4.0 - 2026-12-04
 
 ### Added
