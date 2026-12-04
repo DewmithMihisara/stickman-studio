@@ -68,16 +68,26 @@ export const ActionSheet: React.FC<{ castId: string; page: number }> = ({ castId
   );
 };
 
+const CAST_POSES = [
+  ["point", "smug"],
+  ["talk", "happy"],
+  ["thumbsUp", "neutral"],
+  ["crossArms", "angry"],
+  ["present", "smug"],
+  ["wave", "happy"],
+  ["shrug", "tired"],
+] as const;
+
 export const CastSheet: React.FC = () => (
   <Paper>
     {Object.values(CAST).map((c, i) => (
-      <Cell key={c.id} w={540} h={960} label={c.name}>
+      <Cell key={c.id} w={360} h={640} label={c.name}>
         <Puppet
           cast={c}
-          action={(["point", "talk", "fistShake", "shrug"] as const)[i % 4]}
-          expression={(["smug", "happy", "angry", "confused"] as const)[i % 4]}
-          height={820}
-          facing={i % 2 ? "left" : "right"}
+          action={CAST_POSES[i % CAST_POSES.length][0]}
+          expression={CAST_POSES[i % CAST_POSES.length][1]}
+          height={540}
+          blinkSeed={i}
         />
       </Cell>
     ))}

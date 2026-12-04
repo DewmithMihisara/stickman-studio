@@ -19,8 +19,10 @@ export const Camera: React.FC<{ beats: Beat[]; children: React.ReactNode }> = ({
   const zoom = fromZoom + (beat.zoom - fromZoom) * s;
   // Short extra "punch" on top of the settle.
   const punch = 0.05 * Math.exp(-local / 4);
-  const fromX = prev?.x ?? beat.x;
-  const focusX = fromX + (beat.x - fromX) * s;
+  // two characters on screen: keep the frame wide and centred
+  const focus = (b: Beat) => (b.guest ? 540 : b.x);
+  const fromX = prev ? focus(prev) : focus(beat);
+  const focusX = fromX + (focus(beat) - fromX) * s;
 
   let dx = 0;
   let dy = 0;

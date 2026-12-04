@@ -65,9 +65,24 @@ export type Pose = {
   handR: HandShape;
 };
 
-export type Outfit =
-  | { kind: "suit"; jacket: string; trousers: string; tie: string }
-  | { kind: "tank"; shirt: string; stripe: string };
+export type Top = "suit" | "blazer" | "hoodie" | "turtleneck" | "sweater" | "apron" | "shirt";
+export type ShoeKind = "dress" | "sneaker" | "brown";
+export type Extra = "glasses" | "watch";
+
+export type Outfit = {
+  top: Top;
+  color: string;
+  /** Sleeve colour, defaults to color. */
+  sleeve?: string;
+  trousers: string;
+  shoes: ShoeKind;
+  tie?: string;
+  /** Apron colour. */
+  accent?: string;
+  cap?: string;
+  gloves?: boolean;
+  extras?: Extra[];
+};
 
 export type CastMember = {
   id: string;

@@ -13,7 +13,7 @@ export const DIM = {
   shin: 97,
 };
 
-export const shoulderWidth = (outfit: Outfit) => (outfit.kind === "suit" ? 72 : 34);
+export const shoulderWidth = (outfit: Outfit) => (outfit.top === "suit" || outfit.top === "blazer" ? 72 : 66);
 
 export type Pt = { x: number; y: number };
 

@@ -1,6 +1,6 @@
 import React from "react";
 import { Pt, softLimb } from "./rig";
-import { INK } from "./types";
+import { INK, ShoeKind } from "./types";
 
 /** Inked tube with a soft bend at the joint. */
 export const Tube: React.FC<{ pts: Pt[]; width: number; color: string; outline?: number }> = ({
@@ -18,22 +18,28 @@ export const Tube: React.FC<{ pts: Pt[]; width: number; color: string; outline?:
   );
 };
 
-/** Plain stick limb for the tank-top cast. */
-export const Stick: React.FC<{ pts: Pt[] }> = ({ pts }) => (
-  <path
-    d={softLimb(pts)}
-    fill="none"
-    stroke={INK}
-    strokeWidth={12}
-    strokeLinecap="round"
-    strokeLinejoin="round"
-  />
-);
+const SHOE_FILL = { dress: "#141414", brown: "#6b4a2f" };
 
-export const Shoe: React.FC<{ at: Pt; tilt: number; dir: 1 | -1 }> = ({ at, tilt, dir }) => (
+export const Shoe: React.FC<{ at: Pt; tilt: number; dir: 1 | -1; kind?: ShoeKind; color?: string }> = ({
+  at,
+  tilt,
+  dir,
+  kind = "dress",
+  color = "#2f5aa8",
+}) => (
   <g transform={`translate(${at.x} ${at.y}) rotate(${tilt}) scale(${dir * 1.35} 1.35)`}>
-    <path d="M-16 -8 Q-18 8 -6 10 L30 10 Q38 10 36 0 Q30 -12 8 -12 Z" fill="#141414" stroke={INK} strokeWidth={4} />
-    <path d="M2 -6 Q16 -8 26 -2" fill="none" stroke="#4a505a" strokeWidth={3} strokeLinecap="round" />
+    {kind === "sneaker" ? (
+      <g>
+        <path d="M-16 -8 Q-18 6 -8 6 L32 6 Q40 4 36 -4 Q28 -14 6 -14 Z" fill={color} stroke={INK} strokeWidth={4} />
+        <path d="M-18 4 L38 4 Q40 12 32 12 L-10 12 Q-18 12 -18 4 Z" fill="#ffffff" stroke={INK} strokeWidth={4} />
+        <path d="M4 -12 l6 8 M12 -12 l6 8" stroke="#ffffff" strokeWidth={3} strokeLinecap="round" />
+      </g>
+    ) : (
+      <g>
+        <path d="M-16 -8 Q-18 8 -6 10 L30 10 Q38 10 36 0 Q30 -12 8 -12 Z" fill={SHOE_FILL[kind]} stroke={INK} strokeWidth={4} />
+        <path d="M2 -6 Q16 -8 26 -2" fill="none" stroke="#ffffff" strokeOpacity={0.3} strokeWidth={3} strokeLinecap="round" />
+      </g>
+    )}
   </g>
 );
 
@@ -81,25 +87,3 @@ export const SuitTorso: React.FC<{ top: number; hip: number; sw: number; jacket:
   );
 };
 
-export const TankTorso: React.FC<{ top: number; hip: number; sw: number; shirt: string; stripe: string }> = ({
-  top,
-  hip,
-  sw,
-  shirt,
-  stripe,
-}) => {
-  const bottom = hip + 8;
-  return (
-    <g>
-      <path
-        d={`M${-sw + 4} ${top} L${sw - 4} ${top} L${sw + 2} ${bottom} L${-sw - 2} ${bottom} Z`}
-        fill={shirt}
-        stroke={INK}
-        strokeWidth={6}
-        strokeLinejoin="round"
-      />
-      <path d={`M${sw - 16} ${top + 4} L${sw - 10} ${bottom - 4}`} stroke={stripe} strokeWidth={10} strokeLinecap="round" />
-      <path d={`M-12 ${top} Q0 ${top + 16} 12 ${top}`} fill="none" stroke={INK} strokeWidth={4} />
-    </g>
-  );
-};

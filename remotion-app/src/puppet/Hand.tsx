@@ -1,24 +1,33 @@
-import React from "react";
+import React, { createContext, useContext } from "react";
 import { HandShape, INK } from "./types";
 
-const GLOVE = "#141414";
-const SHINE = "#4a505a";
+const GLOVE = { fill: "#141414", shine: "#4a505a" };
+const SKIN = { fill: "#fbfcfd", shine: "#c3d0dc" };
+const Colors = createContext(GLOVE);
 
-const Finger: React.FC<{ x1: number; y1: number; x2: number; y2: number; w?: number }> = ({ x1, y1, x2, y2, w = 11 }) => (
+const Finger: React.FC<{ x1: number; y1: number; x2: number; y2: number; w?: number }> = ({ x1, y1, x2, y2, w = 11 }) => {
+  const GLOVE = useContext(Colors).fill;
+  return (
   <g>
     <path d={`M${x1} ${y1} L${x2} ${y2}`} stroke={INK} strokeWidth={w + 4} strokeLinecap="round" />
     <path d={`M${x1} ${y1} L${x2} ${y2}`} stroke={GLOVE} strokeWidth={w} strokeLinecap="round" />
   </g>
-);
+  );
+};
 
-const Palm: React.FC<{ h?: number }> = ({ h = 36 }) => (
+const Palm: React.FC<{ h?: number }> = ({ h = 36 }) => {
+  const { fill: GLOVE, shine: SHINE } = useContext(Colors);
+  return (
   <g>
     <rect x={-18} y={4} width={36} height={h} rx={16} fill={GLOVE} stroke={INK} strokeWidth={4} />
     <path d={`M-9 ${12} Q-12 ${h * 0.6} -6 ${h - 2}`} fill="none" stroke={SHINE} strokeWidth={3} strokeLinecap="round" />
   </g>
-);
+  );
+};
 
 const Knuckles: React.FC<{ y: number }> = ({ y }) => (
+  <Colors.Consumer>
+    {({ shine: SHINE }) => (
   <path
     d={`M-12 ${y} q4 4 8 0 M-4 ${y + 1} q4 4 8 0 M4 ${y} q4 4 8 0`}
     fill="none"
@@ -26,10 +35,17 @@ const Knuckles: React.FC<{ y: number }> = ({ y }) => (
     strokeWidth={2.5}
     strokeLinecap="round"
   />
+    )}
+  </Colors.Consumer>
 );
 
 /** Black cartoon glove. Wrist at origin, fingers along +y. */
-export const Hand: React.FC<{ shape: HandShape; cuff?: boolean }> = ({ shape, cuff = false }) => {
+export const Hand: React.FC<{ shape: HandShape; cuff?: boolean; bare?: boolean; watch?: boolean }> = ({
+  shape,
+  cuff = false,
+  bare = false,
+  watch = false,
+}) => {
   let body: React.ReactNode;
   switch (shape) {
     case "open":
@@ -83,9 +99,10 @@ export const Hand: React.FC<{ shape: HandShape; cuff?: boolean }> = ({ shape, cu
       );
   }
   return (
-    <g>
+    <Colors.Provider value={bare ? SKIN : GLOVE}>
       {body}
+      {watch ? <rect x={-17} y={-2} width={34} height={11} rx={4} fill="#e0b22e" stroke={INK} strokeWidth={3.5} /> : null}
       {cuff ? <rect x={-20} y={-8} width={40} height={14} rx={6} fill="#ffffff" stroke={INK} strokeWidth={4} /> : null}
-    </g>
+    </Colors.Provider>
   );
 };
